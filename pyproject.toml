@@ -1,0 +1,82 @@
+[project]
+name = "job-radar"
+version = "0.1.0"
+description = "MCP server for public job boards and a LangGraph agent that ranks postings against a CV."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=1",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+dev = "app.dev:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+# --- pytest ---------------------------------------------------------------
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs real services (job board APIs, gateway); deselect with -m 'not integration'",
+]
+
+# --- coverage -------------------------------------------------------------
+[tool.coverage.run]
+source = ["app", "scripts"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ['if __name__ == "__main__":']
+skip_covered = true
+fail_under = 100
+
+# --- ruff -----------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "D",
+    "DOC201", "DOC202", "DOC402", "DOC403", "DOC501", "DOC502",
+]
+# DOC (pydoclint: Returns/Raises/Yields sections match the code) is preview-only:
+# enable preview for explicitly selected rules, nothing else.
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "DOC"]
+"**/__init__.py" = ["D"]
+".claude/**" = ["D", "DOC"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+# --- mypy -----------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "scripts"]
+strict = true
+plugins = ["pydantic.mypy"]

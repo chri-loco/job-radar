@@ -1,0 +1,77 @@
+# Development
+
+## Workflow per milestone
+
+```
+git switch main → git switch -c feature/m<n>-<slug>
+  → per step: code → mirrored tests → ruff + pytest green
+  → /finish: docs + CHANGELOG + /uat → one commit → merge --no-ff into main → delete branch
+  → git push origin main → CI green → next milestone
+```
+
+No pull requests; feature branches stay local. The rules live in `CLAUDE.md`.
+
+## Quality gates
+
+| Gate | Command | Enforces |
+|---|---|---|
+| Lint | `uv run ruff check .` | pycodestyle, pyflakes, imports, pyupgrade, bugbear, simplify, Google docstrings (`D`), docstring sections match the code (`DOC201/202/402/403/501/502`, preview-only rules enabled explicitly) |
+| Format | `uv run ruff format --check .` | Consistent formatting |
+| Types | `uv run mypy` | `strict` on `app/` and `scripts/` |
+| Tests | `uv run pytest --cov` | Unit tests, branch coverage on `app/` and `scripts/`, **fails under 100%** |
+| Conventions | `tests/test_conventions.py` | Every function and class (private and nested too) has a docstring right after its definition; every module is referenced in `docs/`; every module has its mirrored test file; layers import only what they may; `domain/` imports only stdlib and pydantic |
+| Compose | `docker compose config -q` | Compose file valid, required secrets present |
+
+`make test` runs all of them (unit tests only). CI (`.github/workflows/tests.yml`) runs the same on
+every push with a throwaway `SMTP_PASSWORD`. Tests marked `integration` (real job boards, real
+llm-gateway) run only with `make test-integration`.
+
+## Make targets
+
+| Target | Does |
+|---|---|
+| `make env` | Create `.env`, or append variables added to `.env.example` since |
+| `make infra` / `make stop` | Start local services (Mailpit; waits for healthchecks) / stop them |
+| `make dev` | `make env` + MCP server on http://localhost:8100/mcp |
+| `make test` / `make test-integration` | Quality gates + unit tests / tests against real services |
+| `make lint` / `make format` | Check / fix lint and formatting |
+
+## Scripts
+
+| Script | Logic |
+|---|---|
+| `scripts/init_env.py` | `make env`. If `.env` is missing, copies `.env.example` and fills every empty secret listed in `SECRET_KEYS` (`SMTP_PASSWORD`) with `secrets.token_urlsafe(24)`. If `.env` exists, appends only the assignments whose variable it does not define yet, under a `# --- added by make env ---` marker; existing values are never changed. Prints what it did, never a value. |
+| `scripts/set_secret.py` | Writes one `KEY=value` into `.env` from the clipboard (PowerShell `Get-Clipboard`, `pbpaste` or `xclip`) or stdin, replacing every existing assignment of that key. `--expect-prefix` (e.g. `llmgw_`) refuses anything else that happens to be on the clipboard. Only the value's length is printed, so a secret never shows up in the terminal, shell history or an assistant's chat. |
+
+## Docstrings
+
+Google style, as the first statement after `def`/`class`, never as `#` comments above it:
+
+```python
+def init_env(root: Path) -> int:
+    """Create ``root/.env``, or append the variables added to ``.env.example`` since.
+
+    Args:
+        root: Repository root containing ``.env.example``.
+
+    Returns:
+        -1 if ``.env`` was created, otherwise the number of variables appended (0 = untouched).
+    """
+```
+
+## Tests layout
+
+`tests/` mirrors the source tree 1:1: `app/<layer>/<name>.py` → `tests/<layer>/test_<name>.py`,
+`app/<name>.py` → `tests/test_<name>.py`, `scripts/<name>.py` → `tests/scripts/test_<name>.py`.
+MCP tools are tested in memory with `mcp.client.Client(server)`; the HTTP transport with
+`httpx.ASGITransport` inside the app lifespan. Unit tests never call real job boards or LLMs.
+
+## Claude Code automation (`.claude/`)
+
+| Item | Trigger | What it does |
+|---|---|---|
+| `hooks/ruff_check.py` | After every Write/Edit of a `.py` file | Runs `ruff check` on that file; errors are sent back to Claude to fix immediately |
+| `hooks/pytest_on_stop.py` | When Claude ends a turn, if `.py`/`.toml`/`.lock` files changed | Runs the non-integration test suite; a red suite blocks the turn from ending |
+| `skills/uat` (`/uat`) | End of a task or milestone | Writes a human-executable checklist to `docs/uat/` (safety scenarios mandatory for agent changes) |
+| `skills/finish` (`/finish`) | Closing a task or milestone | Mirror check, gates, docs, decisions, UAT, commit, merge, push, CI |
+| `settings.json` | Always | Allowed commands (uv, make, docker compose, git, `git push origin main`); this repo's and llm-gateway's `.env` unreadable by Claude |
