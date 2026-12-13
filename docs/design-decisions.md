@@ -16,7 +16,15 @@ Every choice that shaped job-radar, why it was made and what it costs.
 | Mailpit in compose as the SMTP target, with SMTP auth required | The approval → send path runs end to end without a real mailbox or a paid service; a required password makes compose fail fast like any real secret | Sending to a real inbox needs SMTP settings later |
 | Layer import rules and the test mirror checked by `tests/test_conventions.py` | In llm-gateway they were only written rules; an AST check makes a violation a red test | The check knows only top-level imports, not dynamic ones |
 | Coverage `fail_under = 100` in `pyproject.toml` | 100% is part of the Definition of Done; enforcing it in config makes CI fail instead of relying on review | Occasional tests that only exist to cover defensive branches |
-| `httpx` as a dev dependency in M0 | The MCP SDK 2.x no longer pulls it in and M0 only needs it for tests | Moves to runtime dependencies in M1 (board clients) |
+| Curated company catalog (`catalog/companies.json`, 74 companies checked live) | The boards have no public company directory; a list of known tokens makes `search_jobs` possible | Only catalog companies are searchable; tokens can go stale (the per-board integration tests catch it) |
+| Summaries without description in list/search tools, full text only in `get_job` | A search over hundreds of postings stays small in the model's context; untrusted text enters only when explicitly requested | Two calls to read a posting |
+| Per-company TTL cache (15 min) with a per-company lock, failures not cached | Boards are big downloads (≈ 15 MB for OpenAI); concurrent tool calls share one fetch | Postings opened in the last 15 minutes may be missed |
+| Max 4 boards read at once, one retry on 429/5xx/timeouts | Polite to public, unauthenticated APIs; a burst should not get the user's IP throttled | A search over every company takes seconds on a cold cache |
+| Greenhouse listed without `content`, single job with `pay_transparency=true` | The list with content is ≈ 11 MB for one company; the single-job call adds the structured pay range | One extra call per Greenhouse posting read |
+| Board failure inside `search_jobs` reported in `errors`, not raised | One board down must not fail a search over 70 companies | The caller must read `errors` to know the result is partial |
+| Keyword matching on title/department in M1 | Deterministic, free, good enough to narrow hundreds of postings | Literal: `engineer` matches `Engineering Manager`; semantic ranking comes in M3 |
+| Paths resolved against the repository root, `.env` read from there | Desktop clients start the stdio server from any directory | The repo must stay where the config points |
+| `.vscode/mcp.json` committed (rest of `.vscode/` ignored) | Opening the folder in VS Code offers the server with no setup | One editor-specific file in the repo |
 | Empty `chore: initial commit` on `main` before M0 | `git merge --no-ff` needs an existing `main`; keeps M0 as one commit merged like every other milestone | One extra commit in the history |
 
 ## What didn't work

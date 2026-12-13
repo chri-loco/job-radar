@@ -1,25 +1,116 @@
 from mcp.client import Client
 from mcp.server.mcpserver import MCPServer
 
-from app.api.tools import register_tools
+from app.api.tools import UNTRUSTED_NOTICE, JobSummary, register_tools
+from app.services.search import JobSearchService
+from tests.fakes import Clock, FakeBoard, company, posting
+
+ACME = company("acme", tags=["ai"])
+BETA = company("beta", board="ashby")
 
 
-def _server():
+def _server(gh=None, ashby=None):
+    boards = {
+        "greenhouse": gh or FakeBoard(jobs={"acme": [posting("1", ACME, "ML Engineer", day=2)]}),
+        "ashby": ashby or FakeBoard("ashby"),
+        "lever": FakeBoard("lever"),
+    }
+    search = JobSearchService([ACME, BETA], boards, Clock())
     server = MCPServer(name="t")
-    register_tools(server, "job-radar", "9.9.9")
+    register_tools(server, "job-radar", "9.9.9", search)
     return server
 
 
-async def test_server_info_is_listed_as_read_only():
+async def _call(server, name, args):
+    async with Client(server) as client:
+        return await client.call_tool(name, args)
+
+
+async def test_every_tool_is_listed_as_read_only():
     async with Client(_server()) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
 
-    assert tools["server_info"].annotations.read_only_hint is True
+    assert set(tools) == {"server_info", "search_companies", "list_jobs", "search_jobs", "get_job"}
+    assert all(t.annotations.read_only_hint for t in tools.values())
 
 
-async def test_server_info_returns_name_and_version_as_structured_content():
-    async with Client(_server()) as client:
-        result = await client.call_tool("server_info", {})
+async def test_server_info_reports_version_and_catalog_size():
+    result = await _call(_server(), "server_info", {})
 
-    assert result.is_error is False
-    assert result.structured_content == {"name": "job-radar", "version": "9.9.9"}
+    assert result.structured_content == {"name": "job-radar", "version": "9.9.9", "companies": 2}
+
+
+async def test_search_companies():
+    result = await _call(_server(), "search_companies", {"tag": "ai"})
+
+    assert result.structured_content["total"] == 1
+    assert result.structured_content["companies"][0]["slug"] == "acme"
+
+
+async def test_list_jobs_returns_summaries_without_descriptions():
+    result = await _call(_server(), "list_jobs", {"company": "acme", "query": "ml"})
+
+    data = result.structured_content
+    assert data["total"] == 1 and data["offset"] == 0
+    assert data["items"][0]["id"] == "greenhouse:acme:1"
+    assert "description" not in data["items"][0]
+    assert data["untrusted_content"] == UNTRUSTED_NOTICE
+
+
+async def test_list_jobs_unknown_company_is_a_tool_error():
+    result = await _call(_server(), "list_jobs", {"company": "nope"})
+
+    assert result.is_error is True
+    assert "unknown company 'nope'" in result.content[0].text
+
+
+async def test_list_jobs_board_failure_is_a_tool_error():
+    result = await _call(_server(gh=FakeBoard(fail={"acme"})), "list_jobs", {"company": "acme"})
+
+    assert result.is_error is True and "boom" in result.content[0].text
+
+
+async def test_list_jobs_validates_limits():
+    result = await _call(_server(), "list_jobs", {"company": "acme", "limit": 0})
+
+    assert result.is_error is True
+
+
+async def test_search_jobs_across_companies():
+    result = await _call(_server(), "search_jobs", {"query": "engineer"})
+
+    data = result.structured_content
+    assert data["total"] == 1 and data["companies_searched"] == 2 and data["errors"] == []
+    assert data["items"][0]["company"] == "acme"
+
+
+async def test_search_jobs_unknown_slug_is_a_tool_error():
+    result = await _call(_server(), "search_jobs", {"companies": ["nope"]})
+
+    assert result.is_error is True
+
+
+async def test_get_job_returns_truncated_untrusted_description():
+    text = "word " * 400
+    gh = FakeBoard(details={"7": posting("7", ACME, description=text, employment_type="Full-time")})
+
+    result = await _call(
+        _server(gh=gh), "get_job", {"job_id": "greenhouse:acme:7", "max_chars": 500}
+    )
+
+    data = result.structured_content
+    assert data["description_truncated"] is True and len(data["description"]) <= 500
+    assert data["employment_type"] == "Full-time" and data["locations"] == ["Berlin"]
+    assert data["untrusted_content"] == UNTRUSTED_NOTICE
+
+
+async def test_get_job_not_found_is_a_tool_error():
+    result = await _call(_server(), "get_job", {"job_id": "greenhouse:acme:404"})
+
+    assert result.is_error is True and "not found" in result.content[0].text
+
+
+def test_job_summary_keeps_only_summary_fields():
+    summary = JobSummary.of(posting("1", ACME, description="secret text"))
+
+    assert "description" not in summary.model_dump()

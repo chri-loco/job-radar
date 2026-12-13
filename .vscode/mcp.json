@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "job-radar": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["--directory", "${workspaceFolder}", "run", "--quiet", "job-radar-mcp"]
+    }
+  }
+}

@@ -6,7 +6,7 @@ Every metric is produced by a script under `scripts/` and saved in `evals/result
 | | Milestone | Scope | Measured by |
 |---|---|---|---|
 | [x] | **M0 scaffolding** | uv project, layers, MCP server over streamable HTTP (`uv run dev`), tooling, CI, `.claude/` hooks and skills, docs, Mailpit in compose | Quality gates green, 100% coverage |
-| [ ] | **M1 job boards** | Greenhouse, Ashby and Lever clients; normalized `JobPosting`; MCP tools `search_companies`, `list_jobs`, `get_job`; stdio transport and Claude Desktop / VS Code config | Unit tests on recorded payloads; integration smoke test on live boards |
+| [x] | **M1 job boards** | Greenhouse, Ashby and Lever clients; normalized `JobPosting`; MCP tools `search_companies`, `list_jobs`, `get_job`; stdio transport and Claude Desktop / VS Code config | Unit tests on recorded payloads; integration smoke test on live boards |
 | [ ] | **M2 extraction** | Versioned schema `job_extraction.v1` (role, seniority, location, remote, salary, requirements); extraction through llm-gateway (`X-LLMGW-Feature: extraction`); JSONL dataset for distill-extract; script that creates the `job-radar` virtual key | Field-level accuracy on a hand-labeled sample |
 | [ ] | **M3 matching and ranking** | CV → candidate profile; hard filters, local embeddings, LLM rerank (`ranking`) | nDCG@10 on hand-graded postings |
 | [ ] | **M4 agent** | LangGraph agent: step / token / cost caps, human approval (`interrupt`) before sending email, SQLite checkpoints and JSONL trace with replay, Markdown/email digest (`digest`) | Tests for caps, approval and replay; cost per run |

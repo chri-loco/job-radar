@@ -16,7 +16,7 @@ these pages explain the logic.
 
 | Page | Milestone |
 |---|---|
-| — | Feature pages are added from M1 (one `features/<name>.md` per feature) |
+| [features/job-boards.md](features/job-boards.md) | M1: Greenhouse, Ashby and Lever clients, normalized postings, catalog, MCP tools, stdio for desktop clients |
 
 ## Rule
 

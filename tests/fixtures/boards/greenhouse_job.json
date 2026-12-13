@@ -1,0 +1,63 @@
+{
+ "absolute_url": "https://job-boards.greenhouse.io/anthropic/jobs/5445760008",
+ "data_compliance": [
+  {
+   "type": "gdpr",
+   "requires_consent": false,
+   "requires_processing_consent": false,
+   "requires_retention_consent": false,
+   "retention_period": null,
+   "demographic_data_consent_applies": false
+  }
+ ],
+ "internal_job_id": 4542825008,
+ "location": {
+  "name": "London, UK"
+ },
+ "metadata": [
+  {
+   "id": 4036944008,
+   "name": "Location Type",
+   "value": "On-Site",
+   "value_type": "single_select"
+  }
+ ],
+ "id": 5445760008,
+ "updated_at": "2026-12-10T15:06:58-05:00",
+ "requisition_id": "267263",
+ "title": "Applied AI Engineer, Beneficial Deployments (Clinical Development, Rare and Neglected Diseases)",
+ "pay_input_ranges": [
+  {
+   "min_cents": 22500000,
+   "max_cents": 25500000,
+   "currency_type": "GBP",
+   "title": "Annual Salary:",
+   "blurb": "<p>The annual compensation range for this role is listed below.&nbsp;</p>\n<p>For sales roles, the range provided is the role’s On Target Earnings (\"OTE\") range, meaning that the range includes both the sales commissions/sales bonuses target and annual base salary for the role.</p>"
+  }
+ ],
+ "company_name": "Anthropic",
+ "first_published": "2026-10-06T16:06:00-04:00",
+ "language": "en",
+ "application_deadline": null,
+ "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;h2&gt;&lt;strong&gt;About Anthropic&lt;/strong&gt;&lt;/h2&gt;\n&lt;p&gt;Anthropic’s mission is to create reliable, interpretable, and steerable AI systems. We want AI to be safe and beneficial for our users and for society as a whole. Our team is a quickly growing group of committed researchers, engineers, policy experts, and business leaders working together to build beneficial AI systems.&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;strong&gt;About Anthropic&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Anthropic&#39;s mission is to create reliable, interpretable, and steerable AI systems. We want AI to be safe and beneficial for our users and for society as a whole. Our team is a quickly growing group of committed researchers, engineers, policy experts, and business leaders working together to build beneficial AI systems.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;About Beneficial Deployments&lt;/strong&gt;&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;Beneficial Deployments ensures AI reaches and benefits the communities that need it most. We partner with nonprofits, foundations, and mission-driven organizations to deploy Claude in education, global health, economic mobility, and life sciences — focusing on raising the floor for those who need it most.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;About the Role&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;We&#39;re looking for an Applied AI Engineer to join our Beneficial Deployments, Life Sciences team. This is a partner-facing role: you&#39;ll su",
+ "departments": [
+  {
+   "id": 4079949008,
+   "name": "Applied AI",
+   "child_ids": [],
+   "parent_id": null
+  }
+ ],
+ "offices": [
+  {
+   "id": 4001220008,
+   "name": "London, UK",
+   "location": "GB",
+   "child_ids": [],
+   "parent_id": null
+  }
+ ],
+ "ai_disclaimer": null,
+ "include_ai_disclaimer": null,
+ "ai_opt_out_request_url": null
+}
