@@ -1,0 +1,71 @@
+# Architecture
+
+## Layers
+
+The code in `app/` is split into four layers plus a thin composition root. Dependencies point inwards:
+`domain` knows nothing about the others.
+
+```mermaid
+flowchart TD
+    root["composition root<br/>app/main.py · app/dev.py · app/config.py"] --> api
+    api["api/<br/>MCP tools, CLI"] --> services
+    api --> domain
+    services["services/<br/>use cases, LangGraph agent"] --> domain
+    infra["infra/<br/>job boards, LLM via gateway, SQLite, mailer"] --> domain
+    root --> infra
+    domain["domain/<br/>models, pure logic, ports (Protocol)"]
+```
+
+| Layer | Responsibility | Rule |
+|---|---|---|
+| `app/api/` | Map MCP tool calls (and later CLI commands) to use-case calls and back | No business logic |
+| `app/services/` | Orchestrate a use case: search, extract, rank, digest; the agent graph | Depends on `Protocol` ports, not concrete classes |
+| `app/domain/` | Pydantic models and pure functions: posting, extraction schema, salary parsing, scoring, budgets | No I/O, no clock, no env reads; imports only stdlib and pydantic |
+| `app/infra/` | Implement the ports: job board HTTP clients, LLM client (llm-gateway), SQLite, JSONL datasets, SMTP | Only place that talks to the outside world |
+
+Why: pure `domain` logic is tested with plain unit tests, and swapping a job board, the LLM or the
+store only touches `infra/` plus the wiring. The import rules are not just a convention:
+`tests/test_conventions.py` parses every module and fails on a forbidden import (e.g. `services`
+importing `infra`, or `domain` importing `httpx`).
+
+## Composition root
+
+| Module | Logic |
+|---|---|
+| `app/main.py` | `create_server(settings)` builds the `MCPServer` (name `job-radar`, package version, instructions telling clients that posting text is untrusted data) and registers every tool (`app/api/tools.py`) plus `GET /health` (liveness: `{"status": "ok", "version": ...}`, touches no dependency). The same server object serves every transport. `create_app(settings)` is the factory `uv run dev` hands to uvicorn: it wraps the server in its streamable HTTP Starlette app, MCP endpoint at `JOBRADAR_MCP_PATH` (default `/mcp`). There is no module-level app: importing the module has no side effects and reload rebuilds a fresh one. |
+| `app/config.py` | `Settings` (pydantic-settings) reads `JOBRADAR_*` env vars and the local `.env`; invalid values (port outside 1–65535, MCP path not starting with `/`) fail at startup. `get_settings()` caches it, so config is read once per process. See [configuration.md](configuration.md). |
+| `app/dev.py` | `main()` is the `uv run dev` entry point (`[project.scripts]`). It reads `Settings` and starts uvicorn on the factory `app.main:create_app` (`factory=True`) with host, port and reload from config. Uvicorn is never launched by hand. |
+
+## MCP tools
+
+| Module | Logic |
+|---|---|
+| `app/api/tools.py` | `register_tools(server, name, version)` adds the tools to the server. Every tool is a thin adapter: it validates arguments (via type hints), calls a service and returns a Pydantic model, which the SDK exposes as structured content plus a JSON text block. Read-only tools carry `readOnlyHint`/`idempotentHint` annotations so clients can auto-approve them. M0: `server_info` returns `{"name", "version"}`. |
+
+## Module map by feature
+
+| Feature | Modules | Page |
+|---|---|---|
+| Scaffolding (M0) | `app/main.py`, `app/config.py`, `app/dev.py`, `app/api/tools.py`, `scripts/init_env.py`, `scripts/set_secret.py` | this page, [development.md](development.md) |
+
+## Target design
+
+Built milestone by milestone (see [roadmap.md](roadmap.md)).
+
+```mermaid
+flowchart LR
+    Client[Claude Desktop / VS Code<br/>or the agent] -->|MCP| Tools
+    subgraph JR[job-radar]
+        Tools[MCP tools<br/>search · list · get] --> Boards[Board clients<br/>Greenhouse · Ashby · Lever]
+        Agent[LangGraph agent<br/>caps · approval · trace] --> Tools
+        Agent --> Extract[Extraction<br/>schema v1]
+        Agent --> Rank[Matching + ranking<br/>vs CV]
+        Agent --> Digest[Digest<br/>Markdown / email]
+    end
+    Extract -->|X-LLMGW-Feature| GW[llm-gateway :8000]
+    Rank --> GW
+    Digest --> GW
+    GW --> Groq[Groq free tier]
+    Extract --> DS[(JSONL dataset<br/>→ distill-extract)]
+    Digest -->|after approval| Mail[Mailpit SMTP]
+```
