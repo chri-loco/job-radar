@@ -43,8 +43,11 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
 
 ## Features
 
-- **MCP server** over streamable HTTP (`http://localhost:8100/mcp`) with `GET /health`; tool
-  `server_info`. Server instructions tell every client that posting text is untrusted data.
+- **MCP tools over 74 companies' public boards** (Greenhouse, Ashby, Lever): `search_companies`,
+  `list_jobs`, `search_jobs` (cross-company, cached, polite fan-out), `get_job` (full text).
+  Over stdio for Claude Desktop / VS Code (`uv run job-radar-mcp`, `.vscode/mcp.json` included) and
+  streamable HTTP (`uv run dev`, `http://localhost:8100/mcp`). Every result reminds the client that
+  posting text is untrusted data. ([details](docs/features/job-boards.md))
 - **Guard-railed repository**: layer import rules, 1:1 test mirror, docstrings on every function and
   100% coverage, all enforced by tests and CI.
 
@@ -61,6 +64,14 @@ make infra      # Mailpit (SMTP :1025, UI http://localhost:8025)
 ```
 
 Without `make`: `uv run python scripts/init_env.py && uv run dev`.
+
+Use it from Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`); in VS Code, opening the
+folder is enough:
+
+```json
+{"mcpServers": {"job-radar": {"command": "uv",
+  "args": ["--directory", "D:\\Projects\\job-radar", "run", "--quiet", "job-radar-mcp"]}}}
+```
 
 ## More
 

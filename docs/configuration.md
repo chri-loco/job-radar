@@ -15,6 +15,16 @@ only appends variables added since, never changing a value. Secrets are written 
 | `JOBRADAR_MCP_PATH` | `/mcp` | Path of the MCP endpoint; must start with `/` |
 | `JOBRADAR_RELOAD` | `true` | Reload the server on code changes (dev only) |
 
+## Job boards
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `JOBRADAR_CATALOG_PATH` | `catalog/companies.json` | Company catalog; relative to the repository root |
+| `JOBRADAR_BOARD_TIMEOUT_S` | `30` | Timeout of one job board HTTP call |
+| `JOBRADAR_BOARD_CACHE_TTL_S` | `900` | Seconds a company's posting list is reused (0 = no cache) |
+| `JOBRADAR_BOARD_MAX_CONCURRENCY` | `4` | Boards read at the same time by `search_jobs` (1–32) |
+| `JOBRADAR_USER_AGENT` | `job-radar/0.1 (+https://github.com/chri-loco/job-radar)` | `User-Agent` sent to the boards |
+
 ## Local services (`docker-compose.yml`)
 
 | Variable | Default | Meaning |

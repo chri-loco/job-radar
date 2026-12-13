@@ -22,7 +22,8 @@ build/
 # OS / editor
 .DS_Store
 Thumbs.db
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
 
 # Local data and model caches (the repo lives on D:; never committed)

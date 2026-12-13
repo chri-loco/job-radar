@@ -32,3 +32,12 @@ def test_get_settings_is_cached():
         assert get_settings() is get_settings()
     finally:
         get_settings.cache_clear()
+
+
+def test_relative_paths_resolve_against_the_repository_root(tmp_path):
+    settings = Settings(_env_file=None)
+
+    resolved = settings.resolve(settings.catalog_path)
+
+    assert resolved.is_absolute() and resolved.name == "companies.json" and resolved.exists()
+    assert settings.resolve(tmp_path) == tmp_path

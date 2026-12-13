@@ -1,0 +1,800 @@
+[
+ {
+  "slug": "anthropic",
+  "name": "Anthropic",
+  "board": "greenhouse",
+  "token": "anthropic",
+  "tags": [
+   "ai",
+   "llm",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "stripe",
+  "name": "Stripe",
+  "board": "greenhouse",
+  "token": "stripe",
+  "tags": [
+   "fintech",
+   "infra",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "databricks",
+  "name": "Databricks",
+  "board": "greenhouse",
+  "token": "databricks",
+  "tags": [
+   "ai",
+   "data",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "figma",
+  "name": "Figma",
+  "board": "greenhouse",
+  "token": "figma",
+  "tags": [
+   "design",
+   "devtools",
+   "us"
+  ]
+ },
+ {
+  "slug": "airbnb",
+  "name": "Airbnb",
+  "board": "greenhouse",
+  "token": "airbnb",
+  "tags": [
+   "consumer",
+   "us"
+  ]
+ },
+ {
+  "slug": "dropbox",
+  "name": "Dropbox",
+  "board": "greenhouse",
+  "token": "dropbox",
+  "tags": [
+   "saas",
+   "us",
+   "remote"
+  ]
+ },
+ {
+  "slug": "cloudflare",
+  "name": "Cloudflare",
+  "board": "greenhouse",
+  "token": "cloudflare",
+  "tags": [
+   "infra",
+   "security",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "datadog",
+  "name": "Datadog",
+  "board": "greenhouse",
+  "token": "datadog",
+  "tags": [
+   "infra",
+   "observability",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "gitlab",
+  "name": "GitLab",
+  "board": "greenhouse",
+  "token": "gitlab",
+  "tags": [
+   "devtools",
+   "remote"
+  ]
+ },
+ {
+  "slug": "discord",
+  "name": "Discord",
+  "board": "greenhouse",
+  "token": "discord",
+  "tags": [
+   "consumer",
+   "us"
+  ]
+ },
+ {
+  "slug": "robinhood",
+  "name": "Robinhood",
+  "board": "greenhouse",
+  "token": "robinhood",
+  "tags": [
+   "fintech",
+   "us"
+  ]
+ },
+ {
+  "slug": "coinbase",
+  "name": "Coinbase",
+  "board": "greenhouse",
+  "token": "coinbase",
+  "tags": [
+   "fintech",
+   "crypto",
+   "remote"
+  ]
+ },
+ {
+  "slug": "mongodb",
+  "name": "MongoDB",
+  "board": "greenhouse",
+  "token": "mongodb",
+  "tags": [
+   "data",
+   "infra",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "elastic",
+  "name": "Elastic",
+  "board": "greenhouse",
+  "token": "elastic",
+  "tags": [
+   "data",
+   "search",
+   "remote"
+  ]
+ },
+ {
+  "slug": "twilio",
+  "name": "Twilio",
+  "board": "greenhouse",
+  "token": "twilio",
+  "tags": [
+   "infra",
+   "communications",
+   "remote"
+  ]
+ },
+ {
+  "slug": "scaleai",
+  "name": "Scale AI",
+  "board": "greenhouse",
+  "token": "scaleai",
+  "tags": [
+   "ai",
+   "data",
+   "us"
+  ]
+ },
+ {
+  "slug": "pinterest",
+  "name": "Pinterest",
+  "board": "greenhouse",
+  "token": "pinterest",
+  "tags": [
+   "consumer",
+   "us"
+  ]
+ },
+ {
+  "slug": "reddit",
+  "name": "Reddit",
+  "board": "greenhouse",
+  "token": "reddit",
+  "tags": [
+   "consumer",
+   "us"
+  ]
+ },
+ {
+  "slug": "lyft",
+  "name": "Lyft",
+  "board": "greenhouse",
+  "token": "lyft",
+  "tags": [
+   "mobility",
+   "us"
+  ]
+ },
+ {
+  "slug": "instacart",
+  "name": "Instacart",
+  "board": "greenhouse",
+  "token": "instacart",
+  "tags": [
+   "consumer",
+   "us"
+  ]
+ },
+ {
+  "slug": "asana",
+  "name": "Asana",
+  "board": "greenhouse",
+  "token": "asana",
+  "tags": [
+   "saas",
+   "us"
+  ]
+ },
+ {
+  "slug": "brex",
+  "name": "Brex",
+  "board": "greenhouse",
+  "token": "brex",
+  "tags": [
+   "fintech",
+   "us"
+  ]
+ },
+ {
+  "slug": "gusto",
+  "name": "Gusto",
+  "board": "greenhouse",
+  "token": "gusto",
+  "tags": [
+   "fintech",
+   "saas",
+   "us"
+  ]
+ },
+ {
+  "slug": "airtable",
+  "name": "Airtable",
+  "board": "greenhouse",
+  "token": "airtable",
+  "tags": [
+   "saas",
+   "us"
+  ]
+ },
+ {
+  "slug": "samsara",
+  "name": "Samsara",
+  "board": "greenhouse",
+  "token": "samsara",
+  "tags": [
+   "iot",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "okta",
+  "name": "Okta",
+  "board": "greenhouse",
+  "token": "okta",
+  "tags": [
+   "security",
+   "us"
+  ]
+ },
+ {
+  "slug": "duolingo",
+  "name": "Duolingo",
+  "board": "greenhouse",
+  "token": "duolingo",
+  "tags": [
+   "consumer",
+   "edtech",
+   "us"
+  ]
+ },
+ {
+  "slug": "intercom",
+  "name": "Intercom",
+  "board": "greenhouse",
+  "token": "intercom",
+  "tags": [
+   "ai",
+   "saas",
+   "eu"
+  ]
+ },
+ {
+  "slug": "monzo",
+  "name": "Monzo",
+  "board": "greenhouse",
+  "token": "monzo",
+  "tags": [
+   "fintech",
+   "eu"
+  ]
+ },
+ {
+  "slug": "n26",
+  "name": "N26",
+  "board": "greenhouse",
+  "token": "n26",
+  "tags": [
+   "fintech",
+   "eu"
+  ]
+ },
+ {
+  "slug": "celonis",
+  "name": "Celonis",
+  "board": "greenhouse",
+  "token": "celonis",
+  "tags": [
+   "data",
+   "saas",
+   "eu"
+  ]
+ },
+ {
+  "slug": "contentful",
+  "name": "Contentful",
+  "board": "greenhouse",
+  "token": "contentful",
+  "tags": [
+   "saas",
+   "eu"
+  ]
+ },
+ {
+  "slug": "glean",
+  "name": "Glean",
+  "board": "greenhouse",
+  "token": "gleanwork",
+  "tags": [
+   "ai",
+   "search",
+   "us"
+  ]
+ },
+ {
+  "slug": "adyen",
+  "name": "Adyen",
+  "board": "greenhouse",
+  "token": "adyen",
+  "tags": [
+   "fintech",
+   "eu"
+  ]
+ },
+ {
+  "slug": "canonical",
+  "name": "Canonical",
+  "board": "greenhouse",
+  "token": "canonical",
+  "tags": [
+   "infra",
+   "opensource",
+   "remote"
+  ]
+ },
+ {
+  "slug": "stabilityai",
+  "name": "Stability AI",
+  "board": "greenhouse",
+  "token": "stabilityai",
+  "tags": [
+   "ai",
+   "genai",
+   "eu"
+  ]
+ },
+ {
+  "slug": "togetherai",
+  "name": "Together AI",
+  "board": "greenhouse",
+  "token": "togetherai",
+  "tags": [
+   "ai",
+   "infra",
+   "us"
+  ]
+ },
+ {
+  "slug": "typeform",
+  "name": "Typeform",
+  "board": "greenhouse",
+  "token": "typeform",
+  "tags": [
+   "saas",
+   "eu"
+  ]
+ },
+ {
+  "slug": "hellofresh",
+  "name": "HelloFresh",
+  "board": "greenhouse",
+  "token": "hellofresh",
+  "tags": [
+   "consumer",
+   "eu"
+  ]
+ },
+ {
+  "slug": "deliveroo",
+  "name": "Deliveroo",
+  "board": "greenhouse",
+  "token": "deliveroo",
+  "tags": [
+   "consumer",
+   "eu"
+  ]
+ },
+ {
+  "slug": "trivago",
+  "name": "trivago",
+  "board": "greenhouse",
+  "token": "trivago",
+  "tags": [
+   "consumer",
+   "eu"
+  ]
+ },
+ {
+  "slug": "dataiku",
+  "name": "Dataiku",
+  "board": "greenhouse",
+  "token": "dataiku",
+  "tags": [
+   "ai",
+   "data",
+   "eu"
+  ]
+ },
+ {
+  "slug": "openai",
+  "name": "OpenAI",
+  "board": "ashby",
+  "token": "openai",
+  "tags": [
+   "ai",
+   "llm",
+   "us"
+  ]
+ },
+ {
+  "slug": "notion",
+  "name": "Notion",
+  "board": "ashby",
+  "token": "notion",
+  "tags": [
+   "saas",
+   "us"
+  ]
+ },
+ {
+  "slug": "linear",
+  "name": "Linear",
+  "board": "ashby",
+  "token": "linear",
+  "tags": [
+   "devtools",
+   "remote"
+  ]
+ },
+ {
+  "slug": "ramp",
+  "name": "Ramp",
+  "board": "ashby",
+  "token": "ramp",
+  "tags": [
+   "fintech",
+   "us"
+  ]
+ },
+ {
+  "slug": "cohere",
+  "name": "Cohere",
+  "board": "ashby",
+  "token": "cohere",
+  "tags": [
+   "ai",
+   "llm",
+   "eu"
+  ]
+ },
+ {
+  "slug": "perplexity",
+  "name": "Perplexity",
+  "board": "ashby",
+  "token": "perplexity",
+  "tags": [
+   "ai",
+   "search",
+   "us"
+  ]
+ },
+ {
+  "slug": "replit",
+  "name": "Replit",
+  "board": "ashby",
+  "token": "replit",
+  "tags": [
+   "ai",
+   "devtools",
+   "us"
+  ]
+ },
+ {
+  "slug": "supabase",
+  "name": "Supabase",
+  "board": "ashby",
+  "token": "supabase",
+  "tags": [
+   "devtools",
+   "opensource",
+   "remote"
+  ]
+ },
+ {
+  "slug": "posthog",
+  "name": "PostHog",
+  "board": "ashby",
+  "token": "posthog",
+  "tags": [
+   "devtools",
+   "opensource",
+   "remote"
+  ]
+ },
+ {
+  "slug": "elevenlabs",
+  "name": "ElevenLabs",
+  "board": "ashby",
+  "token": "elevenlabs",
+  "tags": [
+   "ai",
+   "genai",
+   "remote",
+   "eu"
+  ]
+ },
+ {
+  "slug": "langchain",
+  "name": "LangChain",
+  "board": "ashby",
+  "token": "langchain",
+  "tags": [
+   "ai",
+   "llm",
+   "devtools",
+   "us"
+  ]
+ },
+ {
+  "slug": "modal",
+  "name": "Modal",
+  "board": "ashby",
+  "token": "modal",
+  "tags": [
+   "ai",
+   "infra",
+   "us"
+  ]
+ },
+ {
+  "slug": "writer",
+  "name": "Writer",
+  "board": "ashby",
+  "token": "writer",
+  "tags": [
+   "ai",
+   "llm",
+   "us"
+  ]
+ },
+ {
+  "slug": "synthesia",
+  "name": "Synthesia",
+  "board": "ashby",
+  "token": "synthesia",
+  "tags": [
+   "ai",
+   "genai",
+   "eu"
+  ]
+ },
+ {
+  "slug": "n8n",
+  "name": "n8n",
+  "board": "ashby",
+  "token": "n8n",
+  "tags": [
+   "ai",
+   "automation",
+   "eu"
+  ]
+ },
+ {
+  "slug": "poolside",
+  "name": "poolside",
+  "board": "ashby",
+  "token": "poolside",
+  "tags": [
+   "ai",
+   "llm",
+   "eu"
+  ]
+ },
+ {
+  "slug": "harvey",
+  "name": "Harvey",
+  "board": "ashby",
+  "token": "harvey",
+  "tags": [
+   "ai",
+   "legal",
+   "us"
+  ]
+ },
+ {
+  "slug": "sierra",
+  "name": "Sierra",
+  "board": "ashby",
+  "token": "sierra",
+  "tags": [
+   "ai",
+   "agents",
+   "us"
+  ]
+ },
+ {
+  "slug": "lovable",
+  "name": "Lovable",
+  "board": "ashby",
+  "token": "lovable",
+  "tags": [
+   "ai",
+   "devtools",
+   "eu"
+  ]
+ },
+ {
+  "slug": "mercor",
+  "name": "Mercor",
+  "board": "ashby",
+  "token": "mercor",
+  "tags": [
+   "ai",
+   "hiring",
+   "us"
+  ]
+ },
+ {
+  "slug": "weaviate",
+  "name": "Weaviate",
+  "board": "ashby",
+  "token": "weaviate",
+  "tags": [
+   "ai",
+   "data",
+   "opensource",
+   "remote"
+  ]
+ },
+ {
+  "slug": "dust",
+  "name": "Dust",
+  "board": "ashby",
+  "token": "dust",
+  "tags": [
+   "ai",
+   "agents",
+   "eu"
+  ]
+ },
+ {
+  "slug": "photoroom",
+  "name": "Photoroom",
+  "board": "ashby",
+  "token": "photoroom",
+  "tags": [
+   "ai",
+   "genai",
+   "eu"
+  ]
+ },
+ {
+  "slug": "palantir",
+  "name": "Palantir",
+  "board": "lever",
+  "token": "palantir",
+  "tags": [
+   "data",
+   "ai",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "zoox",
+  "name": "Zoox",
+  "board": "lever",
+  "token": "zoox",
+  "tags": [
+   "robotics",
+   "us"
+  ]
+ },
+ {
+  "slug": "veeva",
+  "name": "Veeva Systems",
+  "board": "lever",
+  "token": "veeva",
+  "tags": [
+   "saas",
+   "health",
+   "us",
+   "eu"
+  ]
+ },
+ {
+  "slug": "pigment",
+  "name": "Pigment",
+  "board": "lever",
+  "token": "pigment",
+  "tags": [
+   "saas",
+   "fintech",
+   "eu"
+  ]
+ },
+ {
+  "slug": "contentsquare",
+  "name": "Contentsquare",
+  "board": "lever",
+  "token": "contentsquare",
+  "tags": [
+   "data",
+   "saas",
+   "eu"
+  ]
+ },
+ {
+  "slug": "swile",
+  "name": "Swile",
+  "board": "lever",
+  "token": "swile",
+  "tags": [
+   "fintech",
+   "eu"
+  ]
+ },
+ {
+  "slug": "toptal",
+  "name": "Toptal",
+  "board": "lever",
+  "token": "toptal",
+  "tags": [
+   "hiring",
+   "remote"
+  ]
+ },
+ {
+  "slug": "wealthfront",
+  "name": "Wealthfront",
+  "board": "lever",
+  "token": "wealthfront",
+  "tags": [
+   "fintech",
+   "us"
+  ]
+ },
+ {
+  "slug": "outreach",
+  "name": "Outreach",
+  "board": "lever",
+  "token": "outreach",
+  "tags": [
+   "saas",
+   "ai",
+   "us"
+  ]
+ }
+]

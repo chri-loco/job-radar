@@ -5,12 +5,14 @@ description = "MCP server for public job boards and a LangGraph agent that ranks
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "mcp>=1",
     "pydantic-settings>=2.16.4",
 ]
 
 [project.scripts]
 dev = "app.dev:main"
+job-radar-mcp = "app.stdio:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -21,7 +23,6 @@ packages = ["app"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -47,7 +48,7 @@ relative_files = true
 
 [tool.coverage.report]
 show_missing = true
-exclude_also = ['if __name__ == "__main__":']
+exclude_also = ['if __name__ == "__main__":', '^\s*\.\.\.$']
 skip_covered = true
 fail_under = 100
 

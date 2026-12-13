@@ -1,3 +1,4 @@
+import httpx
 from httpx import ASGITransport, AsyncClient
 from mcp.client import Client
 
@@ -58,3 +59,17 @@ def test_create_app_defaults_to_process_settings(monkeypatch):
     app = main.create_app()
 
     assert any(getattr(route, "path", None) == "/from-env" for route in app.routes)
+
+
+def test_create_search_loads_the_catalog_and_wires_every_board():
+    search = main.create_search(_settings())
+
+    assert len(search.companies) >= 70
+    assert set(main.create_boards(httpx.AsyncClient())) == {"greenhouse", "ashby", "lever"}
+
+
+async def test_server_lists_the_job_board_tools():
+    async with Client(main.create_server(_settings())) as client:
+        names = {t.name for t in (await client.list_tools()).tools}
+
+    assert {"search_companies", "list_jobs", "search_jobs", "get_job"} <= names
