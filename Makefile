@@ -1,4 +1,4 @@
-.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking
+.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking agent eval-agent
 
 help:  ## List targets
 	@echo "env               create .env from .env.example with random secrets (never overwrites)"
@@ -13,6 +13,8 @@ help:  ## List targets
 	@echo "dataset           extract a sample of live postings into data/datasets (gateway needed)"
 	@echo "eval-extraction   field accuracy on the hand-labeled sample (gateway needed)"
 	@echo "eval-ranking      nDCG@10 of the rankers on hand-graded postings (gateway needed)"
+	@echo "agent             run the agent on the default CV (ARGS=\"--email me@example.test\")"
+	@echo "eval-agent        three live agent runs: cost per run, caps, approval (gateway + Mailpit)"
 
 env:
 	uv run python scripts/init_env.py
@@ -53,3 +55,9 @@ eval-extraction:
 
 eval-ranking:
 	uv run python -m scripts.eval_ranking
+
+agent:
+	uv run job-radar-agent run $(ARGS)
+
+eval-agent: infra
+	uv run python -m scripts.eval_agent

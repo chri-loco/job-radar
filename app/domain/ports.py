@@ -1,9 +1,10 @@
 """Ports: the interfaces services depend on, implemented in ``app/infra``."""
 
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
 
+from app.domain.agent import EmailMessage, TraceEvent
 from app.domain.extraction import DatasetRow
 from app.domain.postings import Board, Company, JobPosting
 
@@ -144,5 +145,63 @@ class Embedder(Protocol):
 
         Returns:
             One vector per text, in order.
+        """
+        ...
+
+
+class ToolCaller(Protocol):
+    """Calls job-radar's own MCP tools (the agent is a client like any other)."""
+
+    async def call(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        """Call one tool.
+
+        Args:
+            name: Tool name.
+            args: Arguments.
+
+        Returns:
+            The tool's structured result.
+        """
+        ...
+
+
+class ToolCallError(Exception):
+    """A tool call returned an error."""
+
+
+class Mailer(Protocol):
+    """Sends email (an external effect: only after human approval)."""
+
+    async def send(self, message: EmailMessage) -> str:
+        """Send one message.
+
+        Args:
+            message: The approved message.
+
+        Returns:
+            The message id.
+        """
+        ...
+
+
+class TraceSink(Protocol):
+    """Append-only store of agent run traces."""
+
+    def append(self, event: TraceEvent) -> None:
+        """Record one step.
+
+        Args:
+            event: The step.
+        """
+        ...
+
+    def read(self, run_id: str) -> list[TraceEvent]:
+        """Every recorded step of a run, in order.
+
+        Args:
+            run_id: Run id.
+
+        Returns:
+            The steps (empty for an unknown run).
         """
         ...

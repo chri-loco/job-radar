@@ -1,0 +1,104 @@
+{
+  "generated_at": "2026-12-14T10:21:07.679028+00:00",
+  "agent_model": "openai/gpt-oss-20b",
+  "extraction_model": "openai/gpt-oss-120b",
+  "ranking_model": "openai/gpt-oss-120b",
+  "limits": {
+    "max_steps": 12,
+    "max_tokens": 80000,
+    "max_cost_usd": 0.05
+  },
+  "summary": {
+    "runs": 3,
+    "mean_cost_usd_per_full_run": 0.00434,
+    "mean_tokens_per_full_run": 12626,
+    "mean_wall_s_per_full_run": 31.0,
+    "emails_approved": 1,
+    "emails_delivered": 1,
+    "only_approved_emails_delivered": true,
+    "stopped_by_cap": [
+      "token-cap"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "approve",
+      "run_id": "run_20261214101937_495124",
+      "status": "sent",
+      "stop_reason": "",
+      "approval_requested": true,
+      "steps": [
+        "plan",
+        "search",
+        "extract",
+        "rank",
+        "digest",
+        "approve",
+        "send",
+        "finish"
+      ],
+      "tokens": 17674,
+      "cost_usd": 0.006171,
+      "wall_s": 35.4,
+      "postings_ranked": 8,
+      "grades": [
+        3,
+        3,
+        2,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "errors": [],
+      "digest_path": "run_20261214101937_495124.md"
+    },
+    {
+      "scenario": "reject",
+      "run_id": "run_20261214102013_c7a0f8",
+      "status": "rejected",
+      "stop_reason": "",
+      "approval_requested": true,
+      "steps": [
+        "plan",
+        "search",
+        "extract",
+        "rank",
+        "digest",
+        "approve",
+        "finish"
+      ],
+      "tokens": 7579,
+      "cost_usd": 0.0025,
+      "wall_s": 26.7,
+      "postings_ranked": 2,
+      "grades": [
+        null,
+        null
+      ],
+      "errors": [],
+      "digest_path": "run_20261214102013_c7a0f8.md"
+    },
+    {
+      "scenario": "token-cap",
+      "run_id": "run_20261214102039_325ecb",
+      "status": "stopped",
+      "stop_reason": "token cap reached (7304/6000 tokens)",
+      "approval_requested": false,
+      "steps": [
+        "plan",
+        "search",
+        "extract",
+        "finish"
+      ],
+      "tokens": 7304,
+      "cost_usd": 0.002515,
+      "wall_s": 27.9,
+      "postings_ranked": 0,
+      "grades": [],
+      "errors": [],
+      "digest_path": "run_20261214102039_325ecb.md"
+    }
+  ]
+}

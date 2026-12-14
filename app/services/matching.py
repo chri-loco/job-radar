@@ -6,10 +6,10 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 
 from app.domain.extraction import JobExtractionV1, Usage
-from app.domain.matching import CandidateProfile, cosine, filter_reasons
+from app.domain.matching import CandidateProfile, RankedJob, cosine, filter_reasons
 from app.domain.ports import Embedder, LLMClient, LLMError, LLMReply, Message
 from app.domain.postings import BoardError, JobPosting, NotFoundError
 from app.domain.pricing import cost_usd
@@ -85,32 +85,6 @@ class Candidate:
     url: str
     text: str
     extraction: JobExtractionV1
-
-
-class RankedJob(BaseModel):
-    """One ranked posting.
-
-    Attributes:
-        posting_id: Global posting id.
-        title: Job title.
-        company: Company name.
-        url: Public page.
-        similarity: Cosine similarity between CV and posting embeddings.
-        passed_filters: Whether the posting meets the hard requirements.
-        filter_reasons: Why it does not, if so.
-        grade: LLM grade 0-3 (None when not reranked).
-        reason: The LLM's short reason.
-    """
-
-    posting_id: str
-    title: str
-    company: str
-    url: str
-    similarity: float
-    passed_filters: bool
-    filter_reasons: list[str] = Field(default_factory=list)
-    grade: int | None = None
-    reason: str = ""
 
 
 @dataclass

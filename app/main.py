@@ -1,12 +1,17 @@
 """Composition root: builds the MCP server and the HTTP app, and wires every component."""
 
+import asyncio
 import secrets
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from importlib.metadata import version
+from pathlib import Path
 
 import httpx
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from mcp.client import Client
 from mcp.server.mcpserver import MCPServer
 from openai import AsyncOpenAI
 from starlette.applications import Starlette
@@ -15,7 +20,8 @@ from starlette.responses import JSONResponse, Response
 
 from app.api.tools import register_tools
 from app.config import Settings, get_settings
-from app.domain.ports import JobBoard
+from app.domain.agent import RunLimits
+from app.domain.ports import JobBoard, LLMClient, Mailer
 from app.domain.postings import Board
 from app.infra.boards.ashby import AshbyBoard
 from app.infra.boards.greenhouse import GreenhouseBoard
@@ -24,11 +30,19 @@ from app.infra.catalog import load_catalog
 from app.infra.dataset import JsonlDataset
 from app.infra.embeddings import FastEmbedder
 from app.infra.llm import GatewayLLM
+from app.infra.mailer import SmtpMailer
+from app.infra.mcp_tools import McpToolCaller
+from app.infra.trace import JsonlTrace
+from app.services.agent import Agent, AgentRunner
 from app.services.extraction import ExtractionService
 from app.services.matching import JobMatcher, MatchingService
 from app.services.search import JobSearchService
 
 APP_NAME = "job-radar"
+NO_AGENT_LLM = (
+    "The agent needs an LLM: set JOBRADAR_LLM_API_KEY with `make gateway-key`"
+    " (llm-gateway on :8000)."
+)
 APP_VERSION = version("job-radar")
 
 INSTRUCTIONS = (
@@ -238,3 +252,114 @@ def create_app(settings: Settings | None = None) -> Starlette:
     """
     cfg = settings or get_settings()
     return create_server(cfg).streamable_http_app(streamable_http_path=cfg.mcp_path, host=cfg.host)
+
+
+def new_run_id(now: datetime) -> str:
+    """A new, unique, sortable run id.
+
+    Args:
+        now: Current UTC time.
+
+    Returns:
+        ``run_<yyyymmddHHMMSS>_<6 hex>``.
+    """
+    return f"run_{now:%Y%m%d%H%M%S}_{secrets.token_hex(3)}"
+
+
+def digest_writer(directory: Path) -> Callable[[str, str], str]:
+    """A function saving a run's Markdown digest.
+
+    Args:
+        directory: Where digests are written.
+
+    Returns:
+        ``(run_id, markdown) -> path`` (one file per run, overwritten by a later step of the run).
+    """
+
+    def save(run_id: str, markdown: str) -> str:
+        """Write the digest.
+
+        Args:
+            run_id: Run id (validated by the trace store before any step runs).
+            markdown: The digest.
+
+        Returns:
+            The file path.
+        """
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f"{run_id}.md"
+        path.write_text(markdown, encoding="utf-8", newline="\n")
+        return str(path)
+
+    return save
+
+
+def create_mailer(settings: Settings) -> SmtpMailer:
+    """Build the SMTP mailer (Mailpit locally).
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        The mailer (an empty password when none is configured: Mailpit then refuses the login).
+    """
+    password = settings.smtp_password.get_secret_value() if settings.smtp_password else ""
+    return SmtpMailer(
+        settings.smtp_host, settings.smtp_port, settings.smtp_user, password, settings.mail_from
+    )
+
+
+@asynccontextmanager
+async def open_agent(
+    settings: Settings,
+    llm: LLMClient | None = None,
+    matching: MatchingService | None = None,
+    server: MCPServer | None = None,
+    mailer: Mailer | None = None,
+) -> AsyncIterator[AgentRunner]:
+    """Wire the agent: in-memory MCP client on job-radar's server, SQLite checkpoints, JSONL trace.
+
+    Args:
+        settings: Application settings.
+        llm: LLM client of the agent's own calls; built from the settings when omitted.
+        matching: Matching service; built from the settings when omitted.
+        server: MCP server the agent's tools come from; built when omitted (with ``matching``).
+        mailer: Mailer; SMTP from the settings when omitted.
+
+    Yields:
+        A runner, valid until the context exits.
+
+    Raises:
+        RuntimeError: If no LLM is configured.
+    """
+    llm = llm or create_llm(settings)
+    matching = matching or create_matching(settings)
+    if llm is None or matching is None:
+        raise RuntimeError(NO_AGENT_LLM)
+    server = server or create_server(settings, matching=matching)
+    directory = settings.resolve(settings.agent_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    trace = JsonlTrace(directory / "traces")
+    limits = RunLimits(
+        max_steps=settings.agent_max_steps,
+        max_tokens=settings.agent_max_tokens,
+        max_cost_usd=settings.agent_max_cost_usd,
+    )
+    async with (
+        Client(server) as client,
+        AsyncSqliteSaver.from_conn_string(str(directory / "checkpoints.sqlite")) as saver,
+    ):
+        agent = Agent(
+            tools=McpToolCaller(client),
+            matching=matching,
+            llm=llm,
+            mailer=mailer or create_mailer(settings),
+            trace=trace,
+            model=settings.agent_model,
+            limits=limits,
+            clock=utc_now,
+            nonce=new_nonce,
+            save_digest=digest_writer(directory / "digests"),
+            sleep=asyncio.sleep,
+        )
+        yield AgentRunner(agent.build().compile(checkpointer=saver), trace)

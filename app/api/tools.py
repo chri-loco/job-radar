@@ -10,12 +10,12 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from app.domain.extraction import JobExtractionV1, Usage
-from app.domain.matching import CandidateProfile
+from app.domain.matching import CandidateProfile, RankedJob
 from app.domain.ports import LLMError
 from app.domain.postings import BoardError, Company, JobPosting, NotFoundError, Workplace
 from app.domain.text import truncate
 from app.services.extraction import ExtractionError, ExtractionService
-from app.services.matching import JobMatcher, RankedJob, RankError
+from app.services.matching import JobMatcher, RankError
 from app.services.search import JobSearchService
 
 READ_ONLY = ToolAnnotations(

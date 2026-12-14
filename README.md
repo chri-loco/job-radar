@@ -10,7 +10,8 @@
 > finds, extracts and ranks postings against a CV, with hard cost caps, human approval and
 > prompt-injection defenses. Structured extraction with gpt-oss-120b is 96.6% accurate per field
 > on 50 hand-labelled postings (every published salary exact, none invented) for $0.0009 per
-> posting, and ranking against a CV reaches nDCG@10 0.898 vs 0.473 for embeddings alone.**
+> posting, ranking against a CV reaches nDCG@10 0.898 vs 0.473 for embeddings alone, and a full
+> agent run from CV to approved email digest costs $0.004.**
 
 Looking for a job across dozens of career pages is slow, and salaries are buried in the posting text.
 job-radar exposes the public job board APIs as MCP tools, usable from Claude Desktop, VS Code or its
@@ -61,6 +62,13 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
   salary floor); postings are extracted, filtered on hard requirements (filtered ones stay visible
   with reasons), ordered by local embedding similarity (fastembed, CPU) and the top 20 graded 0-3
   by an LLM that sees only the extracted summary. ([details](docs/features/matching.md))
+- **Agent from CV to digest** (`uv run job-radar-agent run --email me@example.test`): a LangGraph
+  graph (plan → search → extract → rank → digest → approve → send) calls job-radar's own MCP tools
+  through an in-memory client. Each step may call only its allowlisted tools (`send_email` only after
+  the approval step), every run has step / token / cost caps that stop it with a partial digest, the
+  email waits on a LangGraph `interrupt()` for a human `--approve`, and each run is checkpointed in
+  SQLite (resumable from another process) with a JSONL trace of every step's tools, tokens, cost and
+  latency. ([details](docs/features/agent.md))
 - **Guard-railed repository**: layer import rules, 1:1 test mirror, docstrings on every function and
   100% coverage, all enforced by tests and CI.
 
@@ -77,13 +85,17 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
 | Ranking nDCG@10, embeddings only / filters + embeddings | 0.473 / 0.675 | same |
 | Ranking cost per CV × 50 postings | $0.003 (extractions reused) | same |
 | Hand grades confirmed by an LLM judge | 60% exact, 100% within one grade (15 postings) | same |
+| Agent run, CV → ranked digest → approved email | **$0.0043**, 12.6k tokens, 31 s per run (mean of 2 live runs) | [eval](docs/features/agent.md#measured-cost-per-run-scriptseval_agentpy) · [raw](evals/results/agent.json) |
+| Emails delivered without approval | **0** (1 approved → 1 in Mailpit; rejected and cap-stopped runs sent nothing) | same |
 
 50 live postings from 33 companies, frozen on 2026-12-13, labelled by hand on 7 fields
 (`scripts/eval_extraction.py`, `make eval-extraction`). Limits: one annotator and 50 postings (one
 posting = 2 points); the rules baseline was written after reading the same postings, so it is an
 optimistic baseline, not a held-out one; the judge is gpt-oss-120b itself. Ranking: the same 50
 postings graded 0-3 by hand for a fictional senior AI engineer CV (`examples/cv_ai_engineer.md`),
-with a written rubric; the seniority filter was adjusted after a first run on these grades.
+with a written rubric; the seniority filter was adjusted after a first run on these grades. Agent:
+three live runs on 2026-12-14 (`scripts/eval_agent.py`, `make eval-agent`); extractions already in
+the dataset cost nothing, so a run over unseen postings costs more.
 
 ## Quickstart
 
@@ -98,6 +110,14 @@ make infra      # Mailpit (SMTP :1025, UI http://localhost:8025)
 ```
 
 Without `make`: `uv run python scripts/init_env.py && uv run dev`.
+
+Run the agent (needs llm-gateway and, for email, Mailpit):
+
+```bash
+uv run job-radar-agent run --email me@example.test    # asks "Send it? [y/N]" before sending
+uv run job-radar-agent resume <run_id> --approve       # when started without a terminal
+uv run job-radar-agent trace <run_id>                  # one JSON line per step
+```
 
 LLM features need [llm-gateway](https://github.com/chri-loco/llm-gateway) running on `:8000`;
 `make gateway-key` creates the `job-radar` tenant key (5 USD monthly budget) and writes it to `.env`
