@@ -37,6 +37,7 @@ llm-gateway) run only with `make test-integration`.
 | `make lint` / `make format` | Check / fix lint and formatting |
 | `make gateway-key` | Create the `job-radar` tenant key on llm-gateway and write it to `.env` (`scripts/create_gateway_key.py`) |
 | `make eval-extraction` | Extraction eval: rules vs gpt-oss-20b vs gpt-oss-120b, plus LLM audit of the labels (`scripts/eval_extraction.py`) |
+| `make eval-ranking` | Ranking eval: nDCG@10 of embedding vs filters vs filters + LLM rerank on hand-graded postings, plus LLM grade audit (`scripts/eval_ranking.py`) |
 | `make dataset` | Extract live postings into the distill-extract dataset (`scripts/build_dataset.py`), resumable |
 
 ## Scripts
@@ -45,7 +46,7 @@ llm-gateway) run only with `make test-integration`.
 |---|---|
 | `scripts/init_env.py` | `make env`. If `.env` is missing, copies `.env.example` and fills every empty secret listed in `SECRET_KEYS` (`SMTP_PASSWORD`) with `secrets.token_urlsafe(24)`. If `.env` exists, appends only the assignments whose variable it does not define yet, under a `# --- added by make env ---` marker; existing values are never changed. Prints what it did, never a value. |
 | `scripts/set_secret.py` | Writes one `KEY=value` into `.env` from the clipboard (PowerShell `Get-Clipboard`, `pbpaste` or `xclip`) or stdin, replacing every existing assignment of that key. `--expect-prefix` (e.g. `llmgw_`) refuses anything else that happens to be on the clipboard. Only the value's length is printed, so a secret never shows up in the terminal, shell history or an assistant's chat. |
-| `scripts/create_gateway_key.py`, `scripts/sample_postings.py`, `scripts/eval_extraction.py`, `scripts/build_dataset.py` | Extraction tooling (M2), described in [features/extraction.md](features/extraction.md#scripts). Long runs pace themselves under a tokens-per-minute budget, go shortest posting first and print progress; run them in the background. |
+| `scripts/create_gateway_key.py`, `scripts/sample_postings.py`, `scripts/eval_extraction.py`, `scripts/build_dataset.py`, `scripts/eval_ranking.py` | Extraction tooling (M2) and ranking eval (M3, [features/matching.md](features/matching.md#evaluation-scriptseval_rankingpy)), described in [features/extraction.md](features/extraction.md#scripts). Long runs pace themselves under a tokens-per-minute budget, go shortest posting first and print progress; run them in the background. |
 
 ## Docstrings
 

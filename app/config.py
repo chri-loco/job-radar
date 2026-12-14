@@ -34,6 +34,10 @@ class Settings(BaseSettings):
         llm_reasoning_effort: ``reasoning_effort`` sent to reasoning models.
         extraction_model: Model used for extraction (and as distill-extract's teacher).
         extraction_max_chars: Description budget per posting given to the model.
+        ranking_model: Model for the CV profile and the rerank.
+        embedding_model: fastembed model for CV/posting similarity (local, CPU).
+        embedding_cache_dir: Where the embedding model files are kept.
+        cv_path: Default CV used by ``match_jobs`` and the agent.
     """
 
     model_config = SettingsConfigDict(
@@ -58,6 +62,10 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = Field(default="low", pattern="^(low|medium|high)$")
     extraction_model: str = "openai/gpt-oss-120b"
     extraction_max_chars: int = Field(default=8000, ge=500, le=50_000)
+    ranking_model: str = "openai/gpt-oss-120b"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_cache_dir: Path = Path(".cache/fastembed")
+    cv_path: Path = Path("examples/cv_ai_engineer.md")
 
     @property
     def dataset_path(self) -> Path:

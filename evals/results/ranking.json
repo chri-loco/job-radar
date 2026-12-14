@@ -1,0 +1,290 @@
+{
+  "generated_at": "2026-12-14T10:03:15.739729+00:00",
+  "sample": {
+    "path": "postings_sample.jsonl",
+    "n": 50,
+    "grade_distribution": {
+      "0": 28,
+      "1": 9,
+      "2": 6,
+      "3": 7
+    }
+  },
+  "cv": "cv_ai_engineer.md",
+  "model": "openai/gpt-oss-120b",
+  "rerank_top_k": 20,
+  "profile": {
+    "headline": "Senior AI Engineer with 6+ years of software experience and 3 years building production LLM applications",
+    "role_families": [
+      "ai_ml_engineering",
+      "software_engineering"
+    ],
+    "seniority": [
+      "senior",
+      "staff"
+    ],
+    "years_experience": 7,
+    "skills": [
+      "Python",
+      "Go",
+      "TypeScript",
+      "FastAPI",
+      "LLM APIs (OpenAI, Anthropic)",
+      "LangGraph",
+      "RAG",
+      "Embeddings",
+      "Vector search",
+      "Prompt engineering",
+      "LLM evaluation",
+      "PyTorch",
+      "LoRA fine\u2011tuning",
+      "SQL",
+      "PostgreSQL",
+      "Docker",
+      "Kubernetes",
+      "AWS",
+      "CI/CD",
+      "Kafka",
+      "Django",
+      "React",
+      "Learning\u2011to\u2011rank",
+      "Hybrid search",
+      "Re\u2011ranking",
+      "Cost budgeting"
+    ],
+    "languages": [
+      "Italian",
+      "English"
+    ],
+    "work_countries": [
+      "IT",
+      "GB",
+      "US",
+      "CA"
+    ],
+    "remote_ok": true,
+    "min_salary": 90000.0,
+    "min_salary_currency": "EUR"
+  },
+  "systems": {
+    "embedding": {
+      "ndcg@10": 0.473,
+      "ndcg@5": 0.402,
+      "precision@5": 0.4,
+      "precision@10": 0.6,
+      "grade3_in_top10": 2,
+      "top10": [
+        {
+          "posting_id": "greenhouse:databricks:8909305002",
+          "grade": 2
+        },
+        {
+          "posting_id": "ashby:openai:dbe79b89-e593-44b3-8aec-c667f7134445",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:samsara:8374911",
+          "grade": 1
+        },
+        {
+          "posting_id": "ashby:cohere:582c4a60-14a2-49d5-b4d3-24c4ec50508d",
+          "grade": 0
+        },
+        {
+          "posting_id": "greenhouse:anthropic:5442934008",
+          "grade": 1
+        },
+        {
+          "posting_id": "greenhouse:brex:8861245002",
+          "grade": 2
+        },
+        {
+          "posting_id": "lever:zoox:2f65fc0e-16f1-48a9-b34d-5ca5dcf76800",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:pinterest:7577227",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:hellofresh:8274048",
+          "grade": 0
+        },
+        {
+          "posting_id": "greenhouse:hellofresh:8265299",
+          "grade": 3
+        }
+      ]
+    },
+    "filters+embedding": {
+      "ndcg@10": 0.675,
+      "ndcg@5": 0.626,
+      "precision@5": 1.0,
+      "precision@10": 0.8,
+      "grade3_in_top10": 4,
+      "top10": [
+        {
+          "posting_id": "greenhouse:databricks:8909305002",
+          "grade": 2
+        },
+        {
+          "posting_id": "ashby:openai:dbe79b89-e593-44b3-8aec-c667f7134445",
+          "grade": 3
+        },
+        {
+          "posting_id": "lever:zoox:2f65fc0e-16f1-48a9-b34d-5ca5dcf76800",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:pinterest:7577227",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:hellofresh:8265299",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:coinbase:8211490",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:figma:6233043004",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:okta:8384001",
+          "grade": 1
+        },
+        {
+          "posting_id": "ashby:supabase:0055f731-cffa-4c74-9c00-8abfa579873d",
+          "grade": 3
+        },
+        {
+          "posting_id": "ashby:openai:0b212a4a-6709-4da8-b59d-283a9bbf812e",
+          "grade": 1
+        }
+      ],
+      "filtered_out": 31,
+      "relevant_filtered_out": [
+        {
+          "posting_id": "greenhouse:brex:8861245002",
+          "grade": 2,
+          "reasons": [
+            "location BR"
+          ]
+        }
+      ],
+      "llm_calls": 1,
+      "cost_usd": 0.0005
+    },
+    "filters+embedding+rerank": {
+      "ndcg@10": 0.898,
+      "ndcg@5": 0.903,
+      "precision@5": 1.0,
+      "precision@10": 0.9,
+      "grade3_in_top10": 6,
+      "top10": [
+        {
+          "posting_id": "greenhouse:hellofresh:8265299",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:anthropic:5412734008",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:monzo:8041029",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:robinhood:8381244",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:databricks:8923831002",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:pinterest:7577227",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:coinbase:8211490",
+          "grade": 2
+        },
+        {
+          "posting_id": "greenhouse:figma:6233043004",
+          "grade": 3
+        },
+        {
+          "posting_id": "ashby:supabase:0055f731-cffa-4c74-9c00-8abfa579873d",
+          "grade": 3
+        },
+        {
+          "posting_id": "greenhouse:canonical:2413329",
+          "grade": 1
+        }
+      ],
+      "filtered_out": 31,
+      "relevant_filtered_out": [
+        {
+          "posting_id": "greenhouse:brex:8861245002",
+          "grade": 2,
+          "reasons": [
+            "location BR"
+          ]
+        }
+      ],
+      "llm_calls": 3,
+      "cost_usd": 0.00295
+    }
+  },
+  "grade_audit": {
+    "judge_model": "openai/gpt-oss-120b",
+    "n_postings": 15,
+    "judged": 15,
+    "exact_agreement": 0.6,
+    "within_one_agreement": 1.0,
+    "disagreements": [
+      {
+        "posting_id": "greenhouse:canonical:2413329",
+        "hand": 1,
+        "judge": 0,
+        "reason": "Role is general software engineering focused on packaging, not AI/ML."
+      },
+      {
+        "posting_id": "greenhouse:samsara:8374911",
+        "hand": 1,
+        "judge": 0,
+        "reason": "AI engineering manager role requires US\u2011based remote work and people\u2011management, which the candidate does not seek and cannot work from Italy"
+      },
+      {
+        "posting_id": "ashby:cohere:582c4a60-14a2-49d5-b4d3-24c4ec50508d",
+        "hand": 0,
+        "judge": 1,
+        "reason": "TPM manager role, not hands\u2011on LLM engineering; location acceptable (EU remote/hybrid)"
+      },
+      {
+        "posting_id": "lever:veeva:bb661822-d8c6-414f-91a7-be30f9e539dd",
+        "hand": 0,
+        "judge": 1,
+        "reason": "Consulting/data\u2011management role, not hands\u2011on LLM work, but remote location is acceptable"
+      },
+      {
+        "posting_id": "greenhouse:dropbox:8301489",
+        "hand": 0,
+        "judge": 1,
+        "reason": "The role focuses on Atlassian Cloud administration and AI\u2011enabled knowledge workflows, not hands\u2011on LLM development, fitting category B. It is remote US/Canada, which may require US work authorization that the candidate lacks, making it unworkable."
+      },
+      {
+        "posting_id": "greenhouse:coinbase:8211490",
+        "hand": 2,
+        "judge": 1,
+        "reason": "Platform engineering role, not direct LLM application work; remote location limited to US may not be viable for candidate in Italy"
+      }
+    ],
+    "failures": {},
+    "cost_usd": 0.0
+  },
+  "duration_s": 24.7
+}

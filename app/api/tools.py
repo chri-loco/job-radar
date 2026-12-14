@@ -1,5 +1,6 @@
 """MCP tool adapters: translate tool calls into service calls and results into tool output."""
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated
 
@@ -9,10 +10,12 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from app.domain.extraction import JobExtractionV1, Usage
+from app.domain.matching import CandidateProfile
 from app.domain.ports import LLMError
 from app.domain.postings import BoardError, Company, JobPosting, NotFoundError, Workplace
 from app.domain.text import truncate
 from app.services.extraction import ExtractionError, ExtractionService
+from app.services.matching import JobMatcher, RankedJob, RankError
 from app.services.search import JobSearchService
 
 READ_ONLY = ToolAnnotations(
@@ -172,6 +175,28 @@ class ExtractJobResult(BaseModel):
     usage: Usage
 
 
+class MatchJobsResult(BaseModel):
+    """Result of ``match_jobs``.
+
+    Attributes:
+        profile: Candidate profile distilled from the CV.
+        jobs: Best postings first; postings failing a hard requirement come last, flagged.
+        searched: Postings matching the search before the candidate cap.
+        ranked: Postings extracted and ranked.
+        errors: Boards or postings that could not be read or extracted.
+        usage: Tokens and cost of this call (extractions, profile, rerank).
+        untrusted_content: Reminder that titles and reasons come from posting text.
+    """
+
+    profile: CandidateProfile
+    jobs: list[RankedJob]
+    searched: int
+    ranked: int
+    errors: list[str]
+    usage: Usage
+    untrusted_content: str = UNTRUSTED_NOTICE
+
+
 NO_LLM = (
     "LLM not configured: start llm-gateway and run `make gateway-key` in job-radar "
     "(it stores JOBRADAR_LLM_API_KEY in .env), then restart the server"
@@ -184,6 +209,8 @@ def register_tools(
     version: str,
     search: JobSearchService,
     extraction: ExtractionService | None = None,
+    matcher: JobMatcher | None = None,
+    load_cv: Callable[[], str] | None = None,
 ) -> None:
     """Register every job-radar tool on ``server``.
 
@@ -193,6 +220,8 @@ def register_tools(
         version: Package version reported by ``server_info``.
         search: Job search use cases.
         extraction: Extraction use case; None when no LLM is configured.
+        matcher: Search + extract + rank use case; None when no LLM is configured.
+        load_cv: Reads the default CV for ``match_jobs`` when the caller passes none.
     """
 
     @server.tool(annotations=READ_ONLY)
@@ -363,4 +392,68 @@ def register_tools(
             model=result.row.model,
             cached=result.cached,
             usage=result.row.usage,
+        )
+
+    @server.tool(annotations=READ_ONLY)
+    async def match_jobs(
+        query: Annotated[str, Field(description="Words that must appear in the title")] = "",
+        location: Annotated[str, Field(description="Words that must appear in a location")] = "",
+        remote_only: bool = False,
+        companies: Annotated[list[str], Field(description="Catalog slugs; empty = all")] = [],  # noqa: B006
+        tag: Annotated[str, Field(description="Catalog tag, e.g. ai")] = "",
+        candidates: Annotated[int, Field(ge=1, le=30, description="Postings to rank")] = 15,
+        top: Annotated[int, Field(ge=1, le=30, description="Postings to return")] = 10,
+        cv_text: Annotated[
+            str, Field(description="CV as plain text; empty = the configured CV file")
+        ] = "",
+    ) -> MatchJobsResult:
+        """Rank postings against a CV: hard filters, embedding similarity, then an LLM rerank.
+
+        Extracts each candidate posting first (stored extractions are reused), so a cold call
+        costs about 0.001 USD per new posting plus a few rerank calls.
+
+        Args:
+            query: Words that must appear in the title or department.
+            location: Words that must appear in a location.
+            remote_only: Only remote postings.
+            companies: Catalog company slugs.
+            tag: Catalog tag.
+            candidates: Newest matching postings to extract and rank (1-30).
+            top: Postings returned (1-30).
+            cv_text: The CV; the configured CV file when empty.
+
+        Returns:
+            The ranked postings with the profile used.
+
+        Raises:
+            ToolError: If no LLM is configured, no CV is available, or the profile fails.
+        """
+        if matcher is None:
+            raise ToolError(NO_LLM)
+        try:
+            cv = cv_text or (load_cv() if load_cv else "")
+        except OSError as exc:
+            raise ToolError(f"cannot read the configured CV: {exc}") from exc
+        if not cv.strip():
+            raise ToolError("no CV: pass cv_text or set JOBRADAR_CV_PATH")
+        try:
+            result = await matcher.match(
+                cv,
+                query=query,
+                location=location,
+                remote_only=remote_only,
+                companies=tuple(companies),
+                tag=tag,
+                candidates=candidates,
+            )
+        except (RankError, LLMError) as exc:
+            raise ToolError(str(exc)) from exc
+        ranking = result.ranking
+        return MatchJobsResult(
+            profile=ranking.profile,
+            jobs=ranking.jobs[:top],
+            searched=result.searched,
+            ranked=len(ranking.jobs),
+            errors=result.errors,
+            usage=result.extraction_usage + ranking.usage,
         )

@@ -39,6 +39,7 @@ async def test_every_tool_is_listed_as_read_only():
         "search_jobs",
         "get_job",
         "extract_job",
+        "match_jobs",
     }
     assert all(t.annotations.read_only_hint for t in tools.values())
 
@@ -177,4 +178,77 @@ async def test_extract_job_errors_are_tool_errors():
 async def test_extract_job_without_llm_explains_how_to_configure_it():
     result = await _call(_server(), "extract_job", {"job_id": "greenhouse:acme:1"})
 
+    assert result.is_error and "make gateway-key" in result.content[0].text
+
+
+def _match_server(replies, load_cv=lambda: "Senior AI engineer, LLM agents"):
+    import json
+
+    from app.services.extraction import ExtractionService
+    from app.services.matching import JobMatcher, MatchingService
+    from tests.fakes import PROFILE, FakeEmbedder, FakeLLM, MemoryCache
+
+    details = {"7": posting("7", ACME, title="ML Engineer", description="LLM agents in Python")}
+    gh = FakeBoard(jobs={"acme": list(details.values())}, details=details)
+    boards = {"greenhouse": gh, "ashby": FakeBoard("ashby"), "lever": FakeBoard("lever")}
+    search = JobSearchService([ACME, BETA], boards, Clock())
+    llm = FakeLLM(*[r if not isinstance(r, dict) else json.dumps(r) for r in replies])
+    extraction = ExtractionService(
+        llm, MemoryCache(), "openai/gpt-oss-120b", lambda: datetime(2026, 1, 1), lambda: "ab" * 8
+    )
+    matching = MatchingService(llm, FakeEmbedder(), "openai/gpt-oss-120b", lambda: "ab" * 8)
+    server = MCPServer(name="t")
+    register_tools(
+        server,
+        "job-radar",
+        "9.9.9",
+        search,
+        extraction,
+        JobMatcher(search, extraction, matching),
+        load_cv,
+    )
+    return server, PROFILE
+
+
+async def test_match_jobs_ranks_with_the_configured_cv():
+    from tests.fakes import PROFILE, VALID_EXTRACTION
+
+    extraction = {**VALID_EXTRACTION, "countries": ["IT"]}
+    grades = {"grades": [{"id": "greenhouse:acme:7", "grade": 3, "reason": "LLM agents"}]}
+    server, _ = _match_server([extraction, PROFILE, grades])
+    result = await _call(server, "match_jobs", {"query": "ml", "top": 5})
+
+    data = result.structured_content
+    assert data["profile"]["work_countries"] == ["IT", "US", "GB"]
+    assert data["jobs"][0]["grade"] == 3 and data["jobs"][0]["passed_filters"] is True
+    assert data["searched"] == 1 and data["ranked"] == 1 and data["errors"] == []
+    assert data["usage"]["calls"] == 3
+    assert data["untrusted_content"] == UNTRUSTED_NOTICE
+
+
+async def test_match_jobs_errors():
+    from app.domain.ports import LLMError
+
+    def missing():
+        raise OSError("no such file")
+
+    no_file, _ = _match_server([], load_cv=missing)
+    empty, _ = _match_server([], load_cv=lambda: "  ")
+    from tests.fakes import VALID_EXTRACTION
+
+    bad_profile, _ = _match_server([VALID_EXTRACTION, "not json"])
+    down, _ = _match_server([VALID_EXTRACTION, LLMError("gateway down")])
+    no_loader, _ = _match_server([], load_cv=None)
+
+    assert (
+        "cannot read the configured CV" in (await _call(no_file, "match_jobs", {})).content[0].text
+    )
+    assert "no CV" in (await _call(empty, "match_jobs", {})).content[0].text
+    assert "no CV" in (await _call(no_loader, "match_jobs", {})).content[0].text
+    assert "invalid profile" in (await _call(bad_profile, "match_jobs", {})).content[0].text
+    assert "gateway down" in (await _call(down, "match_jobs", {})).content[0].text
+
+
+async def test_match_jobs_accepts_cv_text_and_needs_an_llm():
+    result = await _call(_server(), "match_jobs", {"cv_text": "x"})
     assert result.is_error and "make gateway-key" in result.content[0].text

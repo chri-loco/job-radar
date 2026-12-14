@@ -141,3 +141,30 @@ VALID_EXTRACTION = {
     "languages": ["English"],
     "visa_sponsorship": "unknown",
 }
+
+
+class FakeEmbedder:
+    """Bag-of-keywords vectors: texts sharing keywords are similar."""
+
+    KEYWORDS = ("llm", "agent", "python", "ml", "sales", "backend", "data", "rag")
+
+    def __init__(self):
+        self.calls = []
+
+    def embed(self, texts):
+        self.calls.append(list(texts))
+        return [[float(t.lower().count(k)) for k in self.KEYWORDS] + [0.01] for t in texts]
+
+
+PROFILE = {
+    "headline": "Senior AI engineer",
+    "role_families": ["ai_ml_engineering", "software_engineering"],
+    "seniority": ["mid", "senior", "staff"],
+    "years_experience": 6,
+    "skills": ["Python", "LLM"],
+    "languages": ["English", "Italian"],
+    "work_countries": ["it", "US", "GB", "Italy"],
+    "remote_ok": True,
+    "min_salary": 90000,
+    "min_salary_currency": "eur",
+}

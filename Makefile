@@ -1,4 +1,4 @@
-.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction
+.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking
 
 help:  ## List targets
 	@echo "env               create .env from .env.example with random secrets (never overwrites)"
@@ -12,6 +12,7 @@ help:  ## List targets
 	@echo "format            auto-format with ruff"
 	@echo "dataset           extract a sample of live postings into data/datasets (gateway needed)"
 	@echo "eval-extraction   field accuracy on the hand-labeled sample (gateway needed)"
+	@echo "eval-ranking      nDCG@10 of the rankers on hand-graded postings (gateway needed)"
 
 env:
 	uv run python scripts/init_env.py
@@ -49,3 +50,6 @@ dataset:
 
 eval-extraction:
 	uv run python -m scripts.eval_extraction
+
+eval-ranking:
+	uv run python -m scripts.eval_ranking
