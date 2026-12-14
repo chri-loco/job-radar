@@ -1,4 +1,4 @@
-.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking agent eval-agent eval-injection
+.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking agent eval-agent eval-injection check-readme
 
 help:  ## List targets
 	@echo "env               create .env from .env.example with random secrets (never overwrites)"
@@ -16,6 +16,7 @@ help:  ## List targets
 	@echo "agent             run the agent on the default CV (ARGS=\"--email me@example.test\")"
 	@echo "eval-agent        three live agent runs: cost per run, caps, approval (gateway + Mailpit)"
 	@echo "eval-injection    48 prompt-injection attacks: success rate naive vs spotlight vs full"
+	@echo "check-readme      Every README number re-rendered from evals/results (also run by the tests)"
 
 env:
 	uv run python scripts/init_env.py
@@ -65,3 +66,6 @@ eval-agent: infra
 
 eval-injection:
 	uv run python -m scripts.eval_injection
+
+check-readme:
+	uv run python -m scripts.check_readme

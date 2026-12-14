@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- M6 `make check-readme` (`scripts/check_readme.py`): every README number is re-rendered from
+  `evals/results/*.json` and compared with the README text (18 claims); the test suite runs it on
+  the real files, so CI fails when the README and the saved results disagree.
 - M5 prompt-injection defense: instruction detector (`injection_signals`; flagged postings are not
   reranked and are marked in the digest), output validation (salary grounding against currency
   amounts in the posting, links removed from extracted fields), `clean_text` on reasons, digest

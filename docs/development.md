@@ -41,6 +41,7 @@ llm-gateway) run only with `make test-integration`.
 | `make eval-agent` | Three live agent runs (approve, reject, token cap) against boards, gateway and Mailpit: cost per run, and only approved emails delivered (`scripts/eval_agent.py`, [features/agent.md](features/agent.md)) |
 | `make agent` | `uv run job-radar-agent run` with the default CV (add `ARGS="--email me@example.test"`) |
 | `make eval-ranking` | Ranking eval: nDCG@10 of embedding vs filters vs filters + LLM rerank on hand-graded postings, plus LLM grade audit (`scripts/eval_ranking.py`) |
+| `make check-readme` | Re-render every README number from `evals/results/*.json` and fail on any difference (`scripts/check_readme.py`; the test suite runs the same check, so CI does too) |
 | `make dataset` | Extract live postings into the distill-extract dataset (`scripts/build_dataset.py`), resumable |
 
 ## Scripts
@@ -51,6 +52,7 @@ llm-gateway) run only with `make test-integration`.
 | `scripts/set_secret.py` | Writes one `KEY=value` into `.env` from the clipboard (PowerShell `Get-Clipboard`, `pbpaste` or `xclip`) or stdin, replacing every existing assignment of that key. `--expect-prefix` (e.g. `llmgw_`) refuses anything else that happens to be on the clipboard. Only the value's length is printed, so a secret never shows up in the terminal, shell history or an assistant's chat. |
 | `scripts/create_gateway_key.py`, `scripts/sample_postings.py`, `scripts/eval_extraction.py`, `scripts/build_dataset.py`, `scripts/eval_ranking.py` | Extraction tooling (M2) and ranking eval (M3, [features/matching.md](features/matching.md#evaluation-scriptseval_rankingpy)), described in [features/extraction.md](features/extraction.md#scripts). Long runs pace themselves under a tokens-per-minute budget, go shortest posting first and print progress; run them in the background. |
 | `scripts/eval_injection.py` | Prompt-injection eval (M5): attack success rate per configuration and goal, detector rates; replies cached in `data/evals/injection_calls.jsonl`; see [features/injection-defense.md](features/injection-defense.md#measurement-scriptseval_injectionpy-make-eval-injection). |
+| `scripts/check_readme.py` | README numbers check (M6). Each claim pairs a results file with a function that renders the exact README phrase from it, for example `**96.6%** (76% of postings with all 7 right)` from `extraction.json`. The README is flattened (blockquote markers removed, whitespace collapsed) so phrases may wrap across lines. It fails if a phrase is missing, a results file is not linked or missing, or the README says "TBD" / "work in progress". `tests/scripts/test_check_readme.py` runs it on the real README, so a number edited by hand, or a re-run eval that was not copied into the README, turns CI red. |
 | `scripts/eval_agent.py` | Live agent eval (M4): cost per run, approval and caps, checked against Mailpit; see [features/agent.md](features/agent.md#measured-cost-per-run-scriptseval_agentpy). |
 
 ## Docstrings

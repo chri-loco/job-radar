@@ -11,4 +11,4 @@ Every metric is produced by a script under `scripts/` and saved in `evals/result
 | [x] | **M3 matching and ranking** | CV → candidate profile; hard filters, local embeddings, LLM rerank (`ranking`) | nDCG@10 on hand-graded postings |
 | [x] | **M4 agent** | LangGraph agent: step / token / cost caps, human approval (`interrupt`) before sending email, SQLite checkpoints and JSONL trace with replay, Markdown/email digest (`digest`) | Tests for caps, approval and replay; cost per run |
 | [x] | **M5 prompt-injection defense** | Untrusted text spotlighting, tool allowlist per context, output validation; ~50 attacks | Attack success rate before vs after the defenses |
-| [ ] | **M6 evals and README** | Final labeled sets, LLM-judge agreement on a subset, README headline and Results with links | Every README number reproducible by a script |
+| [x] | **M6 evals and README** | Final labeled sets, LLM-judge agreement on a subset, README headline and Results with links | Every README number reproducible by a script |

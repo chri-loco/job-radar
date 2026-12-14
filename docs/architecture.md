@@ -53,6 +53,7 @@ importing `infra`, or `domain` importing `httpx`).
 | Structured extraction (M2) | `app/domain/extraction.py`, `app/domain/salary.py`, `app/domain/untrusted.py`, `app/domain/pricing.py`, `app/infra/llm.py`, `app/infra/dataset.py`, `app/services/extraction.py`, `scripts/create_gateway_key.py`, `scripts/sample_postings.py`, `scripts/eval_extraction.py`, `scripts/build_dataset.py` | [features/extraction.md](features/extraction.md) |
 | Matching and ranking (M3) | `app/domain/matching.py`, `app/infra/embeddings.py`, `app/services/matching.py`, `scripts/eval_ranking.py` | [features/matching.md](features/matching.md) |
 | Prompt-injection defense (M5) | `app/domain/guard.py`, `scripts/eval_injection.py` (and changes to `app/domain/salary.py`, `app/services/extraction.py`, `app/services/matching.py`, `app/domain/agent.py`) | [features/injection-defense.md](features/injection-defense.md) |
+| README numbers check (M6) | `scripts/check_readme.py` | [development.md](development.md) |
 | Agent and digest (M4) | `app/domain/agent.py`, `app/services/agent.py`, `app/infra/mcp_tools.py`, `app/infra/mailer.py`, `app/infra/trace.py`, `app/cli.py`, `scripts/eval_agent.py` | [features/agent.md](features/agent.md) |
 
 ## Target design
