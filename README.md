@@ -82,6 +82,11 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
 
 ## Results
 
+Every number on this page is re-rendered from the saved results by `scripts/check_readme.py`
+(`make check-readme`), and the test suite runs that check, so CI fails if the README and
+`evals/results/` disagree. Each eval re-runs with one `make` target (see
+[docs/development.md](docs/development.md)).
+
 | Metric | Value | Details |
 |---|---|---|
 | Extraction, mean accuracy over 7 fields, gpt-oss-120b | **96.6%** (76% of postings with all 7 right) | [eval](docs/features/extraction.md#evaluation-scriptseval_extractionpy) · [raw](evals/results/extraction.json) |
