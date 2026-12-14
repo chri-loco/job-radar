@@ -27,5 +27,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   cross-company search that reports failing boards instead of failing.
 - M1 MCP tools `search_companies`, `list_jobs`, `search_jobs`, `get_job`; untrusted-content notice
   on every result; stdio launcher `uv run job-radar-mcp` and `.vscode/mcp.json`.
+- M2 extraction: versioned schema `job_extraction.v1`, `ExtractionService` (spotlighted prompt,
+  JSON mode, one repair turn), `GatewayLLM` over llm-gateway with feature and prompt-version
+  headers and served-by model tracking, JSONL dataset that doubles as cache, MCP tool `extract_job`.
+- M2 domain helpers: rule-based salary finder and grounding check, untrusted-text data blocks with
+  nonces, Groq price table.
+- M2 scripts: `make gateway-key` (tenant key + budget, never printed), `scripts/sample_postings.py`
+  (frozen eval sample), `make eval-extraction` (rules vs gpt-oss-20b vs gpt-oss-120b + LLM label
+  audit), `make dataset` (resumable, paced, eval sample excluded).
+- M2 eval: 50 hand-labelled postings; gpt-oss-120b 96.6% mean field accuracy, 100% exact salaries,
+  judge agreement 93.3% (`evals/results/extraction.json`).
+- `JOBRADAR_LLM_*`, `JOBRADAR_EXTRACTION_MODEL`, `JOBRADAR_EXTRACTION_MAX_CHARS`, `JOBRADAR_DATA_DIR`.
 - `JOBRADAR_CATALOG_PATH`, `JOBRADAR_BOARD_TIMEOUT_S`, `JOBRADAR_BOARD_CACHE_TTL_S`,
   `JOBRADAR_BOARD_MAX_CONCURRENCY`, `JOBRADAR_USER_AGENT`.

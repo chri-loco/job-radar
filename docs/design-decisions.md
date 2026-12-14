@@ -26,9 +26,24 @@ Every choice that shaped job-radar, why it was made and what it costs.
 | Paths resolved against the repository root, `.env` read from there | Desktop clients start the stdio server from any directory | The repo must stay where the config points |
 | `.vscode/mcp.json` committed (rest of `.vscode/` ignored) | Opening the folder in VS Code offers the server with no setup | One editor-specific file in the repo |
 | Empty `chore: initial commit` on `main` before M0 | `git merge --no-ff` needs an existing `main`; keeps M0 as one commit merged like every other milestone | One extra commit in the history |
+| Versioned extraction schema (`job_extraction.v1`, `extra="forbid"`) with closed vocabularies | distill-extract trains on these rows: a stable, closed target is learnable and scorable | New fields or values need a v2 next to v1 |
+| The JSONL dataset is also the extraction cache (key: posting, sha256 of the exact input, model, prompt version) | One file serves the tool, the dataset builder and resumable runs; an unchanged posting is never paid twice | A prompt change re-extracts everything (by design: rows record the prompt that produced them) |
+| Replies served by a gateway fallback model are returned but never stored | The dataset must contain only the large model's outputs, or the distilled model learns from the small one | A fallback reply is paid but not kept |
+| Posting text only inside a nonce-delimited data block, never in the system prompt; marker look-alikes neutralised | Spotlighting is the base of the M5 injection defenses; a random nonce per call cannot be guessed by a posting | A few extra tokens per call |
+| JSON mode + Pydantic validation + one repair turn quoting the error | gpt-oss in JSON mode is almost always valid; one repair is cheaper than failing the call | A second invalid reply fails the extraction |
+| `reasoning_effort=low`, temperature 0, `max_tokens` 2,500 | Extraction is reading, not reasoning; low effort keeps completions around 400 tokens | Harder judgements (seniority from context) may suffer |
+| Eval sample frozen as rendered text (`evals/postings_sample.jsonl`), eval cache separate from the dataset, sample ids excluded from `make dataset` | Postings close; frozen text keeps the eval reproducible; no eval item may become training data | The sample ages; refreshing it means relabelling |
+| Labels with accepted `alternatives` for genuinely ambiguous fields, labelling guideline identical to the prompt's | One annotator cannot resolve "onsite on the board, 25% in office in the body"; scoring the stated convention is fair | Lenient where the alternatives are wide; documented per posting |
+| Rules baseline in the eval | Shows what an LLM adds over regexes and keywords for free | Written after reading the sample: an optimistic baseline, said so next to every number |
+| Client-side tokens-per-minute pacing (7,500/min per model) | Groq's free tier allows about 8k TPM; hitting it makes the gateway fall back and the eval retry | ~2–3 postings per minute per model: 50 postings take ~25 min |
+| Gateway key with a 5 USD monthly tenant budget, created by `make gateway-key` | A bug or a runaway loop cannot spend more than that; the key is written to `.env`, never printed | Long dataset builds may need a higher budget |
 
 ## What didn't work
 
 | Tried | Measured | Replaced by |
 |---|---|---|
+| Label audit prompt v1 ("visa_sponsorship is yes/no only when stated") | Judge agreement 81%: 6 of 20 disagreements were "should be null, not unknown", but `unknown` is the schema's value for "not stated" | Prompt `label-audit.v2` says so explicitly: 93.3% |
+| Prompt rule "smallest number of years required" | Postings list sub-requirements ("8+ years of engineering, 5+ of management"): the smallest is not the role's requirement | "Overall years required, not a sub-skill or people management" in prompt, labels and judge |
+| Seniority rule "Manager → manager" alone | Product, Account and Technical Account Manager titles would all be people managers | "Manager means managing people" added to the prompt |
+| `openai` SDK tests with `httpx.MockTransport` | openai 3.x uses its own `httpx2` fork: the mock is ignored | `httpx2.MockTransport` |
 | `from mcp.server.fastmcp import FastMCP` (v1 API) | `ModuleNotFoundError` on `mcp` 2.3.0: FastMCP was renamed | `mcp.server.mcpserver.MCPServer` |

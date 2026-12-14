@@ -41,3 +41,17 @@ def test_relative_paths_resolve_against_the_repository_root(tmp_path):
 
     assert resolved.is_absolute() and resolved.name == "companies.json" and resolved.exists()
     assert settings.resolve(tmp_path) == tmp_path
+
+
+def test_llm_defaults_point_at_the_local_gateway(tmp_path):
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+
+    assert settings.llm_base_url == "http://127.0.0.1:8000/v1"
+    assert settings.llm_api_key is None and settings.extraction_model == "openai/gpt-oss-120b"
+    assert settings.dataset_path == tmp_path / "datasets" / "extractions.v1.jsonl"
+
+
+def test_llm_key_is_secret():
+    settings = Settings(_env_file=None, llm_api_key="llmgw_secret")
+
+    assert "llmgw_secret" not in repr(settings)

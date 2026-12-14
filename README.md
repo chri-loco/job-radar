@@ -8,7 +8,9 @@
 
 > **An MCP server over public job boards (Greenhouse, Ashby, Lever) and a LangGraph agent that
 > finds, extracts and ranks postings against a CV, with hard cost caps, human approval and
-> prompt-injection defenses.**
+> prompt-injection defenses. Structured extraction with gpt-oss-120b is 96.6% accurate per field
+> on 50 hand-labelled postings, with every published salary exact and none invented, for
+> $0.0009 per posting.**
 
 Looking for a job across dozens of career pages is slow, and salaries are buried in the posting text.
 job-radar exposes the public job board APIs as MCP tools, usable from Claude Desktop, VS Code or its
@@ -48,8 +50,30 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
   Over stdio for Claude Desktop / VS Code (`uv run job-radar-mcp`, `.vscode/mcp.json` included) and
   streamable HTTP (`uv run dev`, `http://localhost:8100/mcp`). Every result reminds the client that
   posting text is untrusted data. ([details](docs/features/job-boards.md))
+- **Structured extraction** (`extract_job`): a posting becomes a `job_extraction.v1` record
+  (role family, seniority, countries, remote policy, salary, years of experience, skills, languages,
+  visa) through llm-gateway, with the posting text inside a nonce-marked data block and never in the
+  system prompt. Every extraction is appended to a JSONL dataset (input, output, model, prompt and
+  schema versions) that distill-extract, the next project, will fine-tune a small model
+  on; `make dataset` grows it from live postings, excluding the eval sample.
+  ([details](docs/features/extraction.md))
 - **Guard-railed repository**: layer import rules, 1:1 test mirror, docstrings on every function and
   100% coverage, all enforced by tests and CI.
+
+## Results
+
+| Metric | Value | Details |
+|---|---|---|
+| Extraction, mean accuracy over 7 fields, gpt-oss-120b | **96.6%** (76% of postings with all 7 right) | [eval](docs/features/extraction.md#evaluation-scriptseval_extractionpy) · [raw](evals/results/extraction.json) |
+| Extraction, exact salary (currency, period, bounds ±1%) | **100%**, 0 invented | same |
+| Extraction, gpt-oss-20b / rules baseline | 94.9% / 96.0% | same |
+| Extraction cost per posting | $0.0009 (120b) · $0.0005 (20b) | same |
+| Hand labels confirmed by an LLM judge | 93.3% of 105 field labels | same |
+
+50 live postings from 33 companies, frozen on 2026-12-13, labelled by hand on 7 fields
+(`scripts/eval_extraction.py`, `make eval-extraction`). Limits: one annotator and 50 postings (one
+posting = 2 points); the rules baseline was written after reading the same postings, so it is an
+optimistic baseline, not a held-out one; the judge is gpt-oss-120b itself.
 
 ## Quickstart
 
@@ -64,6 +88,10 @@ make infra      # Mailpit (SMTP :1025, UI http://localhost:8025)
 ```
 
 Without `make`: `uv run python scripts/init_env.py && uv run dev`.
+
+LLM features need [llm-gateway](https://github.com/chri-loco/llm-gateway) running on `:8000`;
+`make gateway-key` creates the `job-radar` tenant key (5 USD monthly budget) and writes it to `.env`
+without printing it.
 
 Use it from Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`); in VS Code, opening the
 folder is enough:

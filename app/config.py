@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +27,13 @@ class Settings(BaseSettings):
         board_cache_ttl_s: How long a company's posting list is reused.
         board_max_concurrency: Boards read at the same time in a cross-company search.
         user_agent: ``User-Agent`` sent to the job boards.
+        data_dir: Where datasets, runs and digests are written (on D:, never committed).
+        llm_base_url: OpenAI-compatible root of llm-gateway.
+        llm_api_key: llm-gateway virtual key of the ``job-radar`` tenant (``llmgw_...``).
+        llm_timeout_s: Timeout of one LLM call through the gateway.
+        llm_reasoning_effort: ``reasoning_effort`` sent to reasoning models.
+        extraction_model: Model used for extraction (and as distill-extract's teacher).
+        extraction_max_chars: Description budget per posting given to the model.
     """
 
     model_config = SettingsConfigDict(
@@ -43,6 +50,23 @@ class Settings(BaseSettings):
     board_cache_ttl_s: float = Field(default=900.0, ge=0)
     board_max_concurrency: int = Field(default=4, ge=1, le=32)
     user_agent: str = "job-radar/0.1 (+https://github.com/chri-loco/job-radar)"
+
+    data_dir: Path = Path("data")
+    llm_base_url: str = "http://127.0.0.1:8000/v1"
+    llm_api_key: SecretStr | None = None
+    llm_timeout_s: float = Field(default=120.0, gt=0)
+    llm_reasoning_effort: str = Field(default="low", pattern="^(low|medium|high)$")
+    extraction_model: str = "openai/gpt-oss-120b"
+    extraction_max_chars: int = Field(default=8000, ge=500, le=50_000)
+
+    @property
+    def dataset_path(self) -> Path:
+        """JSONL dataset of extractions (also the extraction cache).
+
+        Returns:
+            ``<data_dir>/datasets/extractions.v1.jsonl``, absolute.
+        """
+        return self.resolve(self.data_dir) / "datasets" / "extractions.v1.jsonl"
 
     def resolve(self, path: Path) -> Path:
         """Resolve a configured path against the repository root.

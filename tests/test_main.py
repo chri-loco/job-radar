@@ -73,3 +73,24 @@ async def test_server_lists_the_job_board_tools():
         names = {t.name for t in (await client.list_tools()).tools}
 
     assert {"search_companies", "list_jobs", "search_jobs", "get_job"} <= names
+
+
+def test_without_an_llm_key_there_is_no_llm_or_extraction():
+    assert main.create_llm(_settings()) is None
+    assert main.create_llm(_settings(llm_api_key="")) is None
+    assert main.create_extraction(_settings()) is None
+
+
+def test_with_an_llm_key_extraction_is_wired_to_the_gateway_and_the_dataset(tmp_path):
+    settings = _settings(llm_api_key="llmgw_x", data_dir=tmp_path, extraction_model="m")
+
+    extraction = main.create_extraction(settings)
+
+    assert main.create_llm(settings) is not None
+    assert extraction.model == "m"
+
+
+def test_clock_and_nonce():
+    assert main.utc_now().tzinfo is not None
+    nonce = main.new_nonce()
+    assert len(nonce) == 16 and nonce != main.new_nonce()

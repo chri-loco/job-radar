@@ -1,7 +1,10 @@
 """Ports: the interfaces services depend on, implemented in ``app/infra``."""
 
-from typing import Protocol
+from typing import Literal, Protocol
 
+from pydantic import BaseModel
+
+from app.domain.extraction import DatasetRow
 from app.domain.postings import Board, Company, JobPosting
 
 
@@ -30,5 +33,101 @@ class JobBoard(Protocol):
 
         Returns:
             The posting, or None if it does not exist (any more).
+        """
+        ...
+
+
+class Message(BaseModel):
+    """One chat message sent to the LLM.
+
+    Attributes:
+        role: ``system`` (trusted instructions), ``user`` or ``assistant``.
+        content: Text.
+    """
+
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+class LLMReply(BaseModel):
+    """What came back from one LLM call.
+
+    Attributes:
+        text: Assistant message content.
+        model: Model that answered (after any gateway fallback).
+        prompt_tokens: Prompt tokens billed.
+        completion_tokens: Completion tokens billed (reasoning included).
+        latency_ms: Wall time of the call.
+        cache: llm-gateway cache status (``miss``, ``hit-exact``...), ``""`` if unknown.
+    """
+
+    text: str
+    model: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    latency_ms: float = 0.0
+    cache: str = ""
+
+
+class LLMError(Exception):
+    """The LLM call failed (gateway down, refused, rate limited, malformed reply)."""
+
+
+class LLMClient(Protocol):
+    """Chat completions through llm-gateway."""
+
+    async def complete(
+        self,
+        messages: list[Message],
+        *,
+        model: str,
+        feature: str,
+        max_tokens: int,
+        json_mode: bool = False,
+        prompt_version: str = "",
+    ) -> LLMReply:
+        """Run one chat completion.
+
+        Args:
+            messages: Conversation; untrusted text only inside data blocks of user messages.
+            model: Model id.
+            feature: ``X-LLMGW-Feature`` for cost attribution (``extraction``, ``ranking``...).
+            max_tokens: Completion cap (reasoning included).
+            json_mode: Ask for a JSON object.
+            prompt_version: ``X-LLMGW-Prompt-Version``.
+
+        Returns:
+            The reply.
+        """
+        ...
+
+
+class ExtractionCache(Protocol):
+    """Stored extractions, keyed by posting, exact input, model and prompt version."""
+
+    def get(
+        self, posting_id: str, input_sha256: str, model: str, prompt_version: str
+    ) -> DatasetRow | None:
+        """Find a stored extraction of the same input.
+
+        Args:
+            posting_id: Global posting id.
+            input_sha256: Hash of the exact model input.
+            model: Model id.
+            prompt_version: Prompt version.
+
+        Returns:
+            The stored row, or None.
+        """
+        ...
+
+    def append(self, row: DatasetRow) -> bool:
+        """Store a new extraction (no-op for a duplicate).
+
+        Args:
+            row: The row.
+
+        Returns:
+            True if stored.
         """
         ...

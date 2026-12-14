@@ -17,6 +17,7 @@ these pages explain the logic.
 | Page | Milestone |
 |---|---|
 | [features/job-boards.md](features/job-boards.md) | M1: Greenhouse, Ashby and Lever clients, normalized postings, catalog, MCP tools, stdio for desktop clients |
+| [features/extraction.md](features/extraction.md) | M2: versioned extraction schema, gateway LLM client, spotlighted prompt, JSONL dataset for distill-extract, `extract_job` tool, hand-labelled eval |
 
 ## Rule
 
