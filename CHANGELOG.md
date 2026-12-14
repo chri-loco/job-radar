@@ -7,6 +7,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- M4 agent: LangGraph graph plan → search → extract → rank → digest → approve → send → finish on
+  job-radar's own MCP tools (in-memory client), per-step tool allowlist (`ToolGate`), step / token /
+  cost caps with partial digests, human approval via `interrupt()` before any email, SQLite
+  checkpoints (resume from another process), JSONL trace per run, SMTP mailer (Mailpit).
+- M4 CLI `job-radar-agent` (`run`, `resume --approve/--reject`, `status`, `trace`, `history`),
+  `make agent`, `make eval-agent` (`scripts/eval_agent.py`: 3 live runs, $0.0043 per full run,
+  only the approved email delivered, `evals/results/agent.json`).
+
 - M0 scaffolding: `uv` project (Python 3.12), MCP server (`mcp` 2.x `MCPServer`) served over
   streamable HTTP by `uv run dev` on `http://localhost:8100/mcp`, `GET /health`, tool `server_info`,
   env-based settings (`JOBRADAR_*`), layered `app/` layout with mirrored `tests/`.

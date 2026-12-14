@@ -51,6 +51,22 @@ Details: [features/matching.md](features/matching.md).
 | `JOBRADAR_EMBEDDING_CACHE_DIR` | `.cache/fastembed` | Model files; relative to the repository root, on D: |
 | `JOBRADAR_CV_PATH` | `examples/cv_ai_engineer.md` | Default CV for `match_jobs` and the agent |
 
+## Agent and digest
+
+Read by `app/main.py` (`open_agent`, `create_mailer`) and `app/cli.py`. See [features/agent.md](features/agent.md).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `JOBRADAR_AGENT_DIR` | `data/agent` | `checkpoints.sqlite`, `traces/<run_id>.jsonl`, `digests/<run_id>.md`; relative to the repository root, on D: |
+| `JOBRADAR_AGENT_MODEL` | `openai/gpt-oss-20b` | Model of the agent's own calls: query plan (`X-LLMGW-Feature: agent`) and digest intro (`digest`) |
+| `JOBRADAR_AGENT_MAX_STEPS` | `12` | Step cap per run (1–100) |
+| `JOBRADAR_AGENT_MAX_TOKENS` | `80000` | Token cap per run, every LLM call the run triggers included |
+| `JOBRADAR_AGENT_MAX_COST_USD` | `0.05` | Cost cap per run, at list price |
+| `JOBRADAR_SMTP_HOST` / `JOBRADAR_SMTP_PORT` | `127.0.0.1` / `1025` | SMTP server of the digest email (Mailpit) |
+| `SMTP_USER` / `SMTP_PASSWORD` | `jobradar` / — | Shared with docker compose (below), so the mailer logs in with the credentials Mailpit was started with; `JOBRADAR_SMTP_USER` / `JOBRADAR_SMTP_PASSWORD` also work. The password is a `SecretStr`, never printed |
+| `JOBRADAR_MAIL_FROM` | `job-radar@localhost` | Sender of the digest |
+| `JOBRADAR_DIGEST_TO` | — | Default recipient of `job-radar-agent run` (empty: Markdown digest only, no email) |
+
 ## Local services (`docker-compose.yml`)
 
 | Variable | Default | Meaning |

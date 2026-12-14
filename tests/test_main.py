@@ -1,9 +1,29 @@
+import json
+from datetime import UTC, datetime
+
 import httpx
+import pytest
 from httpx import ASGITransport, AsyncClient
 from mcp.client import Client
 
 from app import main
 from app.config import Settings
+from app.infra.mailer import SmtpMailer
+from app.services.agent import RunOptions
+from app.services.extraction import ExtractionService
+from app.services.matching import MatchingService
+from app.services.search import JobSearchService
+from tests.fakes import (
+    PROFILE,
+    VALID_EXTRACTION,
+    Clock,
+    FakeBoard,
+    FakeEmbedder,
+    FakeLLM,
+    MemoryCache,
+    company,
+    posting,
+)
 
 
 def _settings(**overrides):
@@ -115,3 +135,91 @@ async def test_server_with_an_llm_key_offers_match_jobs(tmp_path):
     async with Client(main.create_server(settings)) as client:
         names = {t.name for t in (await client.list_tools()).tools}
     assert "match_jobs" in names
+
+
+def test_run_ids_are_sortable_and_unique():
+    now = datetime(2026, 12, 14, 9, 30, 5, tzinfo=UTC)
+    run_id = main.new_run_id(now)
+    assert run_id.startswith("run_20261214093005_") and len(run_id) == 25
+    assert run_id != main.new_run_id(now)
+
+
+def test_digest_writer_saves_one_file_per_run(tmp_path):
+    save = main.digest_writer(tmp_path / "digests")
+    save("run_1", "old")
+    path = save("run_1", "# new\n")
+    assert path == str(tmp_path / "digests" / "run_1.md")
+    assert (tmp_path / "digests" / "run_1.md").read_bytes() == b"# new\n"
+
+
+def test_mailer_uses_the_smtp_settings():
+    assert isinstance(main.create_mailer(_settings()), SmtpMailer)
+    mailer = main.create_mailer(_settings(smtp_user="u", smtp_password="p", smtp_port=2525))
+    assert (mailer._user, mailer._password, mailer._port) == ("u", "p", 2525)
+    assert main.create_mailer(_settings())._password == ""
+
+
+async def test_agent_needs_an_llm(tmp_path):
+    with pytest.raises(RuntimeError, match="needs an LLM"):
+        await main.open_agent(_settings(agent_dir=tmp_path)).__aenter__()
+
+
+async def test_agent_opens_with_the_default_wiring(tmp_path):
+    settings = _settings(
+        llm_api_key="llmgw_x", agent_dir=tmp_path / "agent", embedding_cache_dir=tmp_path
+    )
+    async with main.open_agent(settings) as runner:
+        assert (await runner.outcome("run_x")).status == "unknown"
+    assert (tmp_path / "agent" / "checkpoints.sqlite").exists()
+
+
+class _Mailer:
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, message):
+        self.sent.append(message)
+        return "<1@job-radar.local>"
+
+
+async def test_agent_end_to_end_through_the_mcp_tools(tmp_path):
+    acme = company("acme", tags=["ai"])
+    job = posting("1", acme, "ML Engineer", description="Build LLM agents in Python.")
+    search = JobSearchService(
+        [acme],
+        {
+            "greenhouse": FakeBoard(jobs={"acme": [job]}, details={"1": job}),
+            "ashby": FakeBoard("ashby"),
+            "lever": FakeBoard("lever"),
+        },
+        Clock(),
+    )
+    extraction_llm = FakeLLM(json.dumps({**VALID_EXTRACTION, "countries": ["IT"]}))
+    extraction = ExtractionService(
+        extraction_llm, MemoryCache(), "m", clock=main.utc_now, nonce=main.new_nonce
+    )
+    grades = {"grades": [{"id": job.id, "grade": 3, "reason": "LLM agents"}]}
+    matching = MatchingService(
+        FakeLLM(json.dumps(PROFILE), json.dumps(grades)), FakeEmbedder(), "m", main.new_nonce
+    )
+    settings = _settings(agent_dir=tmp_path)
+    server = main.create_server(settings, search=search, extraction=extraction, matching=matching)
+    mailer = _Mailer()
+
+    async with main.open_agent(
+        settings, FakeLLM("One great match."), matching, server, mailer
+    ) as runner:
+        waiting = await runner.start(
+            "run_e2e", "AI engineer CV", RunOptions(queries=["ml engineer"], email_to="me@x.test")
+        )
+        assert waiting.status == "awaiting_approval" and mailer.sent == []
+    async with main.open_agent(settings, FakeLLM(), matching, server, mailer) as runner:
+        done = await runner.resume("run_e2e", approve=True)  # resumed from the SQLite checkpoint
+        events = runner.trace("run_e2e")
+
+    assert done.status == "sent" and len(mailer.sent) == 1
+    assert [j["posting_id"] for j in done.ranked] == [job.id]
+    assert [e.node for e in events][-3:] == ["approve", "send", "finish"]
+    digest = (tmp_path / "digests" / "run_e2e.md").read_text(encoding="utf-8")
+    assert "One great match." in digest and "LLM agents" in digest
+    assert (tmp_path / "traces" / "run_e2e.jsonl").exists()

@@ -55,3 +55,27 @@ def test_llm_key_is_secret():
     settings = Settings(_env_file=None, llm_api_key="llmgw_secret")
 
     assert "llmgw_secret" not in repr(settings)
+
+
+def test_agent_defaults_cap_every_run_and_use_the_local_mailpit():
+    settings = Settings(_env_file=None)
+
+    assert (settings.agent_max_steps, settings.agent_max_tokens) == (12, 80_000)
+    assert settings.agent_max_cost_usd == 0.05 and settings.agent_model == "openai/gpt-oss-20b"
+    assert (settings.smtp_host, settings.smtp_port, settings.smtp_user) == (
+        "127.0.0.1",
+        1025,
+        "jobradar",
+    )
+    assert settings.digest_to == ""
+
+
+def test_smtp_credentials_are_shared_with_docker_compose(monkeypatch):
+    monkeypatch.setenv("SMTP_USER", "mailer")
+    monkeypatch.setenv("SMTP_PASSWORD", "s3cret")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.smtp_user == "mailer"
+    assert settings.smtp_password.get_secret_value() == "s3cret"
+    assert "s3cret" not in repr(settings)

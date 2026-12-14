@@ -87,6 +87,32 @@ class CandidateProfile(BaseModel):
         return value.upper() if isinstance(value, str) else value
 
 
+class RankedJob(BaseModel):
+    """One ranked posting.
+
+    Attributes:
+        posting_id: Global posting id.
+        title: Job title.
+        company: Company name.
+        url: Public page.
+        similarity: Cosine similarity between CV and posting embeddings.
+        passed_filters: Whether the posting meets the hard requirements.
+        filter_reasons: Why it does not, if so.
+        grade: LLM grade 0-3 (None when not reranked).
+        reason: The LLM's short reason.
+    """
+
+    posting_id: str
+    title: str
+    company: str
+    url: str
+    similarity: float
+    passed_filters: bool
+    filter_reasons: list[str] = Field(default_factory=list)
+    grade: int | None = None
+    reason: str = ""
+
+
 # Individual-contributor ladder: a level passes when it is within one step of an accepted level,
 # because extracted levels are noisy (often inferred from required years).
 _LADDER: Final[dict[str, int]] = {
