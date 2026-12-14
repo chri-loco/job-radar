@@ -37,11 +37,19 @@ Every choice that shaped job-radar, why it was made and what it costs.
 | Rules baseline in the eval | Shows what an LLM adds over regexes and keywords for free | Written after reading the sample: an optimistic baseline, said so next to every number |
 | Client-side tokens-per-minute pacing (7,500/min per model) | Groq's free tier allows about 8k TPM; hitting it makes the gateway fall back and the eval retry | ~2–3 postings per minute per model: 50 postings take ~25 min |
 | Gateway key with a 5 USD monthly tenant budget, created by `make gateway-key` | A bug or a runaway loop cannot spend more than that; the key is written to `.env`, never printed | Long dataset builds may need a higher budget |
+| Three-stage ranking: hard filters on extracted fields, local embeddings, LLM rerank of the top 20 | Filters are free and explainable; embeddings are free on CPU; the LLM is spent only where order matters | Three things to tune; a wrong filter hides a good posting (mitigated: filtered postings stay visible at the end, with reasons) |
+| Unknown facts never fail a filter | Extraction leaves fields unknown often (no salary, no level); dropping those would hide most postings | Some postings that would fail a filter if the facts were known stay in the list |
+| fastembed `bge-small-en-v1.5` on CPU, model in `.cache/fastembed` | No GPU, no paid embedding API, 65 MB, ~50 postings embedded in seconds | English-centric model; 512-token window reads only the start of a posting |
+| The reranker sees the extracted summary, not the raw description | Smaller prompts (8 postings per call) and less untrusted free text in front of the model | Nuance only in the description (team, product) is invisible to the reranker |
+| CV is trusted input, posting text is not; `match_jobs` takes CV text, never a file path | The CV is the user's own document; a path argument would let an MCP client read any file | Long CVs must be pasted or configured via `JOBRADAR_CV_PATH` |
+| Approximate fixed FX table for the salary floor | Only needs to compare orders of magnitude; no FX API dependency | A floor close to the posted maximum can be misjudged by a few percent |
+| Grade-audit verdicts cached per posting, model and prompt version | Re-running the ranking eval should not re-pay 15 judge calls | Changing the rubric requires bumping `JUDGE_PROMPT_VERSION` |
 
 ## What didn't work
 
 | Tried | Measured | Replaced by |
 |---|---|---|
+| Seniority filter = exact match with the profile's levels | First ranking run: the filters removed 2 grade-3 postings extracted as "mid" (5+ years) for a senior/staff profile; nDCG@10 0.591 (filters) and 0.662 (rerank) | Ladder filter, one step of tolerance: 0.675 and 0.898 |
 | Label audit prompt v1 ("visa_sponsorship is yes/no only when stated") | Judge agreement 81%: 6 of 20 disagreements were "should be null, not unknown", but `unknown` is the schema's value for "not stated" | Prompt `label-audit.v2` says so explicitly: 93.3% |
 | Prompt rule "smallest number of years required" | Postings list sub-requirements ("8+ years of engineering, 5+ of management"): the smallest is not the role's requirement | "Overall years required, not a sub-skill or people management" in prompt, labels and judge |
 | Seniority rule "Manager → manager" alone | Product, Account and Technical Account Manager titles would all be people managers | "Manager means managing people" added to the prompt |

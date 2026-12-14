@@ -131,3 +131,18 @@ class ExtractionCache(Protocol):
             True if stored.
         """
         ...
+
+
+class Embedder(Protocol):
+    """Text embeddings computed locally (CPU)."""
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        """Embed texts.
+
+        Args:
+            texts: Texts to embed.
+
+        Returns:
+            One vector per text, in order.
+        """
+        ...

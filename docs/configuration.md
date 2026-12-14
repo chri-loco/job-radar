@@ -40,6 +40,17 @@ provider key. Details: [features/extraction.md](features/extraction.md).
 | `JOBRADAR_EXTRACTION_MAX_CHARS` | `8000` | Description characters given to the extractor |
 | `JOBRADAR_DATA_DIR` | `data` | Datasets (`datasets/extractions.v1.jsonl`) and eval caches (`evals/`); relative to the repository root, on D: |
 
+## Matching and ranking
+
+Details: [features/matching.md](features/matching.md).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `JOBRADAR_RANKING_MODEL` | `openai/gpt-oss-120b` | Model for the CV profile and the rerank |
+| `JOBRADAR_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | fastembed model for CV/posting similarity (CPU, downloaded on first use) |
+| `JOBRADAR_EMBEDDING_CACHE_DIR` | `.cache/fastembed` | Model files; relative to the repository root, on D: |
+| `JOBRADAR_CV_PATH` | `examples/cv_ai_engineer.md` | Default CV for `match_jobs` and the agent |
+
 ## Local services (`docker-compose.yml`)
 
 | Variable | Default | Meaning |

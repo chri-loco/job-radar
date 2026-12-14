@@ -79,6 +79,7 @@ def test_without_an_llm_key_there_is_no_llm_or_extraction():
     assert main.create_llm(_settings()) is None
     assert main.create_llm(_settings(llm_api_key="")) is None
     assert main.create_extraction(_settings()) is None
+    assert main.create_matching(_settings()) is None
 
 
 def test_with_an_llm_key_extraction_is_wired_to_the_gateway_and_the_dataset(tmp_path):
@@ -94,3 +95,23 @@ def test_clock_and_nonce():
     assert main.utc_now().tzinfo is not None
     nonce = main.new_nonce()
     assert len(nonce) == 16 and nonce != main.new_nonce()
+
+
+def test_matching_is_wired_with_local_embeddings(tmp_path):
+    settings = _settings(llm_api_key="llmgw_x", ranking_model="r", embedding_cache_dir=tmp_path)
+    matching = main.create_matching(settings)
+    assert matching.model == "r"
+
+
+def test_cv_loader_reads_the_configured_file(tmp_path):
+    cv = tmp_path / "cv.md"
+    cv.write_text("my cv", encoding="utf-8")
+    assert main.cv_loader(_settings(cv_path=cv))() == "my cv"
+    assert "Sample Candidate" in main.cv_loader(_settings())()
+
+
+async def test_server_with_an_llm_key_offers_match_jobs(tmp_path):
+    settings = _settings(llm_api_key="llmgw_x", data_dir=tmp_path, embedding_cache_dir=tmp_path)
+    async with Client(main.create_server(settings)) as client:
+        names = {t.name for t in (await client.list_tools()).tools}
+    assert "match_jobs" in names

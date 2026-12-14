@@ -2,6 +2,7 @@
 
 import secrets
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from importlib.metadata import version
 
@@ -21,8 +22,10 @@ from app.infra.boards.greenhouse import GreenhouseBoard
 from app.infra.boards.lever import LeverBoard
 from app.infra.catalog import load_catalog
 from app.infra.dataset import JsonlDataset
+from app.infra.embeddings import FastEmbedder
 from app.infra.llm import GatewayLLM
 from app.services.extraction import ExtractionService
+from app.services.matching import JobMatcher, MatchingService
 from app.services.search import JobSearchService
 
 APP_NAME = "job-radar"
@@ -137,10 +140,51 @@ def create_extraction(settings: Settings) -> ExtractionService | None:
     )
 
 
+def create_matching(settings: Settings) -> MatchingService | None:
+    """Build the matching service (LLM via gateway, local embeddings).
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        The service, or None when no LLM is configured.
+    """
+    llm = create_llm(settings)
+    if llm is None:
+        return None
+    embedder = FastEmbedder(
+        settings.embedding_model, settings.resolve(settings.embedding_cache_dir)
+    )
+    return MatchingService(llm, embedder, settings.ranking_model, nonce=new_nonce)
+
+
+def cv_loader(settings: Settings) -> Callable[[], str]:
+    """A function reading the configured CV file.
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        A no-argument function returning the CV text (raises ``OSError`` if it is missing).
+    """
+    path = settings.resolve(settings.cv_path)
+
+    def load() -> str:
+        """Read the CV.
+
+        Returns:
+            Its text.
+        """
+        return path.read_text(encoding="utf-8")
+
+    return load
+
+
 def create_server(
     settings: Settings,
     search: JobSearchService | None = None,
     extraction: ExtractionService | None = None,
+    matching: MatchingService | None = None,
 ) -> MCPServer:
     """Build the MCP server with every tool registered.
 
@@ -149,6 +193,7 @@ def create_server(
         search: Job search service; built from the settings when omitted (tests inject fakes).
         extraction: Extraction service; built from the settings when omitted (None without an
             LLM key: ``extract_job`` then explains how to configure it).
+        matching: Matching service; built from the settings when omitted (None without a key).
 
     Returns:
         The server, ready for any transport (stdio or streamable HTTP).
@@ -156,13 +201,15 @@ def create_server(
     server: MCPServer = MCPServer(
         name=APP_NAME, version=APP_VERSION, instructions=INSTRUCTIONS, log_level="WARNING"
     )
-    register_tools(
-        server,
-        APP_NAME,
-        APP_VERSION,
-        search or create_search(settings),
-        extraction or create_extraction(settings),
+    search = search or create_search(settings)
+    extraction = extraction or create_extraction(settings)
+    matching = matching or create_matching(settings)
+    matcher = (
+        JobMatcher(search, extraction, matching)
+        if extraction is not None and matching is not None
+        else None
     )
+    register_tools(server, APP_NAME, APP_VERSION, search, extraction, matcher, cv_loader(settings))
     # Called, not used as a decorator: the SDK's decorator is untyped (mypy strict).
     server.custom_route("/health", methods=["GET"], include_in_schema=False)(health)
     return server

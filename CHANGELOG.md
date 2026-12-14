@@ -37,6 +37,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   audit), `make dataset` (resumable, paced, eval sample excluded).
 - M2 eval: 50 hand-labelled postings; gpt-oss-120b 96.6% mean field accuracy, 100% exact salaries,
   judge agreement 93.3% (`evals/results/extraction.json`).
+- M3 matching: `CandidateProfile` from the CV (LLM), hard filters with a one-step seniority
+  ladder, local embeddings (fastembed `bge-small-en-v1.5`, CPU), LLM rerank of the top 20 on
+  extracted summaries, `JobMatcher` and MCP tool `match_jobs`; sample CV `examples/cv_ai_engineer.md`.
+- M3 eval: 50 postings hand-graded 0-3; nDCG@10 0.898 with rerank vs 0.473 embeddings only;
+  judge 60% exact / 100% within one (`make eval-ranking`, `evals/results/ranking.json`).
+- `JOBRADAR_RANKING_MODEL`, `JOBRADAR_EMBEDDING_MODEL`, `JOBRADAR_EMBEDDING_CACHE_DIR`, `JOBRADAR_CV_PATH`.
 - `JOBRADAR_LLM_*`, `JOBRADAR_EXTRACTION_MODEL`, `JOBRADAR_EXTRACTION_MAX_CHARS`, `JOBRADAR_DATA_DIR`.
 - `JOBRADAR_CATALOG_PATH`, `JOBRADAR_BOARD_TIMEOUT_S`, `JOBRADAR_BOARD_CACHE_TTL_S`,
   `JOBRADAR_BOARD_MAX_CONCURRENCY`, `JOBRADAR_USER_AGENT`.

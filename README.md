@@ -9,8 +9,8 @@
 > **An MCP server over public job boards (Greenhouse, Ashby, Lever) and a LangGraph agent that
 > finds, extracts and ranks postings against a CV, with hard cost caps, human approval and
 > prompt-injection defenses. Structured extraction with gpt-oss-120b is 96.6% accurate per field
-> on 50 hand-labelled postings, with every published salary exact and none invented, for
-> $0.0009 per posting.**
+> on 50 hand-labelled postings (every published salary exact, none invented) for $0.0009 per
+> posting, and ranking against a CV reaches nDCG@10 0.898 vs 0.473 for embeddings alone.**
 
 Looking for a job across dozens of career pages is slow, and salaries are buried in the posting text.
 job-radar exposes the public job board APIs as MCP tools, usable from Claude Desktop, VS Code or its
@@ -57,6 +57,10 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
   schema versions) that distill-extract, the next project, will fine-tune a small model
   on; `make dataset` grows it from live postings, excluding the eval sample.
   ([details](docs/features/extraction.md))
+- **Matching against a CV** (`match_jobs`): the CV becomes a profile (levels, countries, languages,
+  salary floor); postings are extracted, filtered on hard requirements (filtered ones stay visible
+  with reasons), ordered by local embedding similarity (fastembed, CPU) and the top 20 graded 0-3
+  by an LLM that sees only the extracted summary. ([details](docs/features/matching.md))
 - **Guard-railed repository**: layer import rules, 1:1 test mirror, docstrings on every function and
   100% coverage, all enforced by tests and CI.
 
@@ -69,11 +73,17 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
 | Extraction, gpt-oss-20b / rules baseline | 94.9% / 96.0% | same |
 | Extraction cost per posting | $0.0009 (120b) · $0.0005 (20b) | same |
 | Hand labels confirmed by an LLM judge | 93.3% of 105 field labels | same |
+| Ranking nDCG@10, filters + embeddings + LLM rerank | **0.898** (P@5 1.0, 6 of 7 best postings in the top 10) | [eval](docs/features/matching.md#evaluation-scriptseval_rankingpy) · [raw](evals/results/ranking.json) |
+| Ranking nDCG@10, embeddings only / filters + embeddings | 0.473 / 0.675 | same |
+| Ranking cost per CV × 50 postings | $0.003 (extractions reused) | same |
+| Hand grades confirmed by an LLM judge | 60% exact, 100% within one grade (15 postings) | same |
 
 50 live postings from 33 companies, frozen on 2026-12-13, labelled by hand on 7 fields
 (`scripts/eval_extraction.py`, `make eval-extraction`). Limits: one annotator and 50 postings (one
 posting = 2 points); the rules baseline was written after reading the same postings, so it is an
-optimistic baseline, not a held-out one; the judge is gpt-oss-120b itself.
+optimistic baseline, not a held-out one; the judge is gpt-oss-120b itself. Ranking: the same 50
+postings graded 0-3 by hand for a fictional senior AI engineer CV (`examples/cv_ai_engineer.md`),
+with a written rubric; the seniority filter was adjusted after a first run on these grades.
 
 ## Quickstart
 
