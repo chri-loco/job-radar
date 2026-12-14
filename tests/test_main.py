@@ -152,7 +152,9 @@ def test_digest_writer_saves_one_file_per_run(tmp_path):
     assert (tmp_path / "digests" / "run_1.md").read_bytes() == b"# new\n"
 
 
-def test_mailer_uses_the_smtp_settings():
+def test_mailer_uses_the_smtp_settings(monkeypatch):
+    monkeypatch.delenv("SMTP_PASSWORD", raising=False)  # CI sets it for `docker compose config`
+    monkeypatch.delenv("JOBRADAR_SMTP_PASSWORD", raising=False)
     assert isinstance(main.create_mailer(_settings()), SmtpMailer)
     mailer = main.create_mailer(_settings(smtp_user="u", smtp_password="p", smtp_port=2525))
     assert (mailer._user, mailer._password, mailer._port) == ("u", "p", 2525)

@@ -57,7 +57,8 @@ def test_llm_key_is_secret():
     assert "llmgw_secret" not in repr(settings)
 
 
-def test_agent_defaults_cap_every_run_and_use_the_local_mailpit():
+def test_agent_defaults_cap_every_run_and_use_the_local_mailpit(monkeypatch):
+    monkeypatch.delenv("SMTP_USER", raising=False)
     settings = Settings(_env_file=None)
 
     assert (settings.agent_max_steps, settings.agent_max_tokens) == (12, 80_000)
