@@ -33,8 +33,12 @@ async def main():
         args=["--directory", r"D:\Projects\job-radar", "run", "--quiet", "job-radar-mcp"],
     )
     async with Client(params) as c:
-        r = (await c.call_tool("search_jobs", {"query": "machine learning engineer",
-                                               "companies": ["anthropic"], "limit": 1})).structured_content
+        r = (
+            await c.call_tool(
+                "search_jobs",
+                {"query": "machine learning engineer", "companies": ["anthropic"], "limit": 1},
+            )
+        ).structured_content
         job = r["items"][0]["id"]
         first = (await c.call_tool("extract_job", {"job_id": job})).structured_content
         print(json.dumps({k: first[k] for k in ("title", "model", "cached", "usage")}))
@@ -43,6 +47,7 @@ async def main():
         print("second cached:", second["cached"])
         bad = await c.call_tool("extract_job", {"job_id": "greenhouse:nope:1"})
         print("bad:", bad.is_error, bad.content[0].text)
+
 
 asyncio.run(main())
 ```
