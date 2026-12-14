@@ -62,6 +62,51 @@ DIGEST_PROMPT = "\n".join(
 )
 
 
+async def write_intro(
+    llm: LLMClient, model: str, nonce: str, headline: str, jobs: list[RankedJob]
+) -> tuple[str, Usage]:
+    """Ask the LLM for the digest intro over the top postings' summaries.
+
+    The model sees only title, company, grade and reason of the top 5, inside a data block; the
+    caller cleans the reply (``clean_intro``) before it reaches the digest.
+
+    Args:
+        llm: LLM client.
+        model: Model.
+        nonce: Data-block nonce.
+        headline: Candidate headline.
+        jobs: Ranked postings, best first.
+
+    Returns:
+        The raw reply text and its usage at list price (``LLMError`` from the client propagates).
+    """
+    top = [
+        {"title": j.title, "company": j.company, "grade": j.grade, "reason": j.reason}
+        for j in jobs[:5]
+    ]
+    reply = await llm.complete(
+        [
+            Message(role="system", content=DIGEST_PROMPT),
+            Message(
+                role="user",
+                content=f"Candidate: {headline}\n\nTop postings:\n"
+                + wrap_untrusted(json.dumps(top), nonce, label="job_summaries"),
+            ),
+        ],
+        model=model,
+        feature="digest",
+        max_tokens=1200,
+        prompt_version=DIGEST_PROMPT_VERSION,
+    )
+    usage = Usage(
+        prompt_tokens=reply.prompt_tokens,
+        completion_tokens=reply.completion_tokens,
+        cost_usd=cost_usd(reply.model, reply.prompt_tokens, reply.completion_tokens),
+        calls=1,
+    )
+    return reply.text, usage
+
+
 class RunOptions(BaseModel):
     """What the user asked for this run.
 
@@ -468,30 +513,13 @@ class Agent:
         """
         options = RunOptions.model_validate(state["options"])
         jobs = [RankedJob.model_validate(j) for j in state.get("ranked", [])]
-        usage = Usage()
-        intro = ""
+        intro, usage = "", Usage()
         if jobs:
-            top = [
-                {"title": j.title, "company": j.company, "grade": j.grade, "reason": j.reason}
-                for j in jobs[:5]
-            ]
             try:
-                reply = await self._llm.complete(
-                    [
-                        Message(role="system", content=DIGEST_PROMPT),
-                        Message(
-                            role="user",
-                            content=f"Candidate: {state.get('headline', '')}\n\nTop postings:\n"
-                            + wrap_untrusted(json.dumps(top), self._nonce(), label="job_summaries"),
-                        ),
-                    ],
-                    model=self._model,
-                    feature="digest",
-                    max_tokens=1200,
-                    prompt_version=DIGEST_PROMPT_VERSION,
+                raw, usage = await write_intro(
+                    self._llm, self._model, self._nonce(), state.get("headline", ""), jobs
                 )
-                usage += self._usage(reply.prompt_tokens, reply.completion_tokens, reply.model)
-                intro = clean_intro(reply.text)
+                intro = clean_intro(raw)
             except LLMError:
                 intro = ""
         markdown = render_digest(

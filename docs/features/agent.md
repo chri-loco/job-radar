@@ -59,7 +59,9 @@ Final statuses: `done`, `sent`, `rejected`, `stopped`. `awaiting_approval` means
 - When a cap is hit, `stop_reason` is set (e.g. `token cap reached (6421/6000 tokens)`) and routing jumps to `finish`. `finish` writes a digest headed `> Partial result: ...` and the status `stopped`.
 - No email is ever proposed for a stopped run.
 
-**Untrusted text** (the M5 defences build on this):
+**Untrusted text** (hardened in M5, see [injection-defense.md](injection-defense.md)):
+- A posting with instruction-like text is flagged and never sent to the rerank. The digest marks it `⚠ not graded`.
+- Titles, company names and reasons in the digest go through `clean_text`. The intro is written by `write_intro` and cleaned by `clean_intro`, which also removes email addresses.
 - Posting text reaches the LLM only inside nonce-marked data blocks: through `extract_job` (M2) and through the rerank (M3).
 - The digest intro sees only the extracted summaries (title, company, grade, reason), wrapped in a `job_summaries` data block.
 - Its output is cleaned by `clean_intro`: no markup, URLs replaced by `(link removed)`, at most 600 characters. The digest's links therefore come only from the board's own posting URLs.

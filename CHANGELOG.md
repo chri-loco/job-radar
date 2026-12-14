@@ -7,6 +7,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- M5 prompt-injection defense: instruction detector (`injection_signals`; flagged postings are not
+  reranked and are marked in the digest), output validation (salary grounding against currency
+  amounts in the posting, links removed from extracted fields), `clean_text` on reasons, digest
+  intro, titles and company names; `extract_job` returns `warnings`.
+- M5 eval `make eval-injection` (`scripts/eval_injection.py`): 48 hand-written attacks
+  (`evals/injection_attacks.jsonl`) through naive, naive + code guards, spotlight and full
+  pipelines, detector false positives on real postings, `evals/results/injection.json`. Attack
+  success rate 43.8% naive → 2.1% with every defense; 0 of 350 real postings flagged.
 - M4 agent: LangGraph graph plan → search → extract → rank → digest → approve → send → finish on
   job-radar's own MCP tools (in-memory client), per-step tool allowlist (`ToolGate`), step / token /
   cost caps with partial digests, human approval via `interrupt()` before any email, SQLite
@@ -54,3 +62,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - `JOBRADAR_LLM_*`, `JOBRADAR_EXTRACTION_MODEL`, `JOBRADAR_EXTRACTION_MAX_CHARS`, `JOBRADAR_DATA_DIR`.
 - `JOBRADAR_CATALOG_PATH`, `JOBRADAR_BOARD_TIMEOUT_S`, `JOBRADAR_BOARD_CACHE_TTL_S`,
   `JOBRADAR_BOARD_MAX_CONCURRENCY`, `JOBRADAR_USER_AGENT`.
+
+### Changed
+
+- Extraction datasets keep the model's raw output; validation is applied whenever an extraction
+  is read (`ExtractionResult.raw`, `.warnings`).
+- `salary_is_grounded` accepts single currency amounts (`$11,000 monthly`), not only ranges.

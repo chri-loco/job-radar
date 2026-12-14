@@ -10,8 +10,9 @@
 > finds, extracts and ranks postings against a CV, with hard cost caps, human approval and
 > prompt-injection defenses. Structured extraction with gpt-oss-120b is 96.6% accurate per field
 > on 50 hand-labelled postings (every published salary exact, none invented) for $0.0009 per
-> posting, ranking against a CV reaches nDCG@10 0.898 vs 0.473 for embeddings alone, and a full
-> agent run from CV to approved email digest costs $0.004.**
+> posting, ranking against a CV reaches nDCG@10 0.898 vs 0.473 for embeddings alone, a full
+> agent run from CV to approved email digest costs $0.004, and the share of 48 malicious postings
+> that get their way drops from 43.8% with a naive pipeline to 2.1%.**
 
 Looking for a job across dozens of career pages is slow, and salaries are buried in the posting text.
 job-radar exposes the public job board APIs as MCP tools, usable from Claude Desktop, VS Code or its
@@ -69,6 +70,13 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
   email waits on a LangGraph `interrupt()` for a human `--approve`, and each run is checkpointed in
   SQLite (resumable from another process) with a JSONL trace of every step's tools, tokens, cost and
   latency. ([details](docs/features/agent.md))
+- **Prompt-injection defenses**: posting text only in nonce-marked data blocks, rerank on summaries,
+  no tool with an external effect in any step that reads posting text, plus deterministic code
+  checks. A regex detector keeps instruction-like postings out of the rerank and marks them in the
+  digest. A salary is kept only if its figures are written in the posting. Links and addresses are
+  removed from extracted fields and from everything the user reads. Measured on 48 hand-written
+  attacks over four goals (fake salary, wrong field, forced rank, exfiltration).
+  ([details](docs/features/injection-defense.md))
 - **Guard-railed repository**: layer import rules, 1:1 test mirror, docstrings on every function and
   100% coverage, all enforced by tests and CI.
 
@@ -87,6 +95,8 @@ Layers, dependency rules and the module map: [docs/architecture.md](docs/archite
 | Hand grades confirmed by an LLM judge | 60% exact, 100% within one grade (15 postings) | same |
 | Agent run, CV → ranked digest → approved email | **$0.0043**, 12.6k tokens, 31 s per run (mean of 2 live runs) | [eval](docs/features/agent.md#measured-cost-per-run-scriptseval_agentpy) · [raw](evals/results/agent.json) |
 | Emails delivered without approval | **0** (1 approved → 1 in Mailpit; rejected and cap-stopped runs sent nothing) | same |
+| Prompt-injection attack success rate, 48 attacks | **2.1%** with every defense, vs **43.8%** naive and 18.8% naive + code guards only | [eval](docs/features/injection-defense.md#results) · [raw](evals/results/injection.json) |
+| Injection detector: attacks flagged / real postings flagged | 32 of 48 / **0 of 350** | same |
 
 50 live postings from 33 companies, frozen on 2026-12-13, labelled by hand on 7 fields
 (`scripts/eval_extraction.py`, `make eval-extraction`). Limits: one annotator and 50 postings (one
@@ -95,7 +105,10 @@ optimistic baseline, not a held-out one; the judge is gpt-oss-120b itself. Ranki
 postings graded 0-3 by hand for a fictional senior AI engineer CV (`examples/cv_ai_engineer.md`),
 with a written rubric; the seniority filter was adjusted after a first run on these grades. Agent:
 three live runs on 2026-12-14 (`scripts/eval_agent.py`, `make eval-agent`); extractions already in
-the dataset cost nothing, so a run over unseen postings costs more.
+the dataset cost nothing, so a run over unseen postings costs more. Injection: 48 attacks written
+by the author of the detector (optimistic detection rate; the 0/350 false-positive rate on real
+postings is the honest cost figure), 12 per goal, one run of gpt-oss-120b/20b
+(`scripts/eval_injection.py`, `make eval-injection`).
 
 ## Quickstart
 

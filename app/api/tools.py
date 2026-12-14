@@ -164,6 +164,8 @@ class ExtractJobResult(BaseModel):
         model: Model that produced them.
         cached: True when an identical earlier extraction was reused (no LLM call).
         usage: Tokens and list-price cost of producing it.
+        warnings: Values removed by output validation (e.g. a salary not written in the
+            posting) and instruction-like text found in the posting.
     """
 
     job_id: str
@@ -173,6 +175,7 @@ class ExtractJobResult(BaseModel):
     model: str
     cached: bool
     usage: Usage
+    warnings: list[str] = Field(default_factory=list)
 
 
 class MatchJobsResult(BaseModel):
@@ -391,6 +394,7 @@ def register_tools(
             extraction=result.extraction,
             model=result.row.model,
             cached=result.cached,
+            warnings=list(result.warnings),
             usage=result.row.usage,
         )
 

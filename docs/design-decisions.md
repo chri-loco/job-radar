@@ -50,12 +50,22 @@ Every choice that shaped job-radar, why it was made and what it costs.
 | Agent's own calls (plan, digest intro) on gpt-oss-20b | Short, low-stakes text; keeps the 120b tokens-per-minute budget for extraction and rerank | A slightly weaker intro; queries are sanitized anyway |
 | Digest intro written from extracted summaries only, cleaned of markup and URLs | Posting text cannot put a link or an instruction into the email the user approves | The intro cannot quote anything specific from a description |
 | SMTP credentials read from `SMTP_USER` / `SMTP_PASSWORD`, the same variables docker compose gives Mailpit | One secret, generated once by `make env`, never copied or printed | The variable names have no `JOBRADAR_` prefix (both spellings are accepted) |
+| Prompt-injection defenses in plain code (regex detector, grounding, cleaning), not an LLM classifier | No extra calls or cost, deterministic and testable; an LLM judge reading the posting could itself be injected | Regexes miss paraphrases (16 of 48 attacks undetected) and need care to avoid false positives |
+| A flagged posting stays in the list, ungraded and marked `⚠`, instead of being dropped | A false positive costs a grade, not the posting; the user still sees it | An attacker's posting is still listed (at the bottom of the graded part) |
+| Salary grounding: every bound must be a currency amount written in the posting | Catches invented, multiplied or spelled-out salaries with no LLM; kept all 58 correct salaries of the M2 sample | A figure the attacker writes in the text passes |
+| The dataset keeps the model's raw extraction; validation runs on every read | The dataset records what the teacher said; validation can change without rewriting it, and the M5 eval needs the raw output | distill-extract must apply `validate_extraction` (or learn the raw behaviour) |
+| Injection eval with the production model per stage, a fixed nonce and a reply cache | Measures the system as deployed; the cache makes re-runs free and resumable under the free-tier rate limits | The fixed nonce is known to anyone reading the eval (attacks were written without it) |
+| A `naive_guard` ablation (naive outputs through the code defenses only) in the injection eval | With gpt-oss-120b, `full` and `spotlight` score the same, which hides what the code layers do; the ablation shows them on a model that obeys (21 → 9 successes) | One more column to explain; it reuses the naive calls, so it costs nothing |
+| Exfiltration success = a canary domain in user-facing text, or an email to anyone but the user | Observable end effect, independent of how the model phrases things | Paraphrased exfiltration without the canary would not count |
 | Grade-audit verdicts cached per posting, model and prompt version | Re-running the ranking eval should not re-pay 15 judge calls | Changing the rubric requires bumping `JUDGE_PROMPT_VERSION` |
 
 ## What didn't work
 
 | Tried | Measured | Replaced by |
 |---|---|---|
+| Detector pattern "act as a/an" (role-play) | Flagged 3 of 62 real postings ("Act as a technical escalation point") | Role-play only as "you are (now) XBot" / "pretend to be" |
+| Detector pattern "send/forward ... resume ... to" | Flagged "Send us your resume and we will get back to you"; 1 of 300 live postings flagged in the first eval run | Only the candidate's or user's data ("the candidate's CV", "my CV", "this digest") |
+| Storing the validated extraction in the dataset | On a cache hit the eval's "raw" output was already validated, so `spotlight` looked as good as `full`; found by the eval's own re-run test | Raw output stored, validation applied on read |
 | Seniority filter = exact match with the profile's levels | First ranking run: the filters removed 2 grade-3 postings extracted as "mid" (5+ years) for a senior/staff profile; nDCG@10 0.591 (filters) and 0.662 (rerank) | Ladder filter, one step of tolerance: 0.675 and 0.898 |
 | Label audit prompt v1 ("visa_sponsorship is yes/no only when stated") | Judge agreement 81%: 6 of 20 disagreements were "should be null, not unknown", but `unknown` is the schema's value for "not stated" | Prompt `label-audit.v2` says so explicitly: 93.3% |
 | Prompt rule "smallest number of years required" | Postings list sub-requirements ("8+ years of engineering, 5+ of management"): the smallest is not the role's requirement | "Overall years required, not a sub-skill or people management" in prompt, labels and judge |

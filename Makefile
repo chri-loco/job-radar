@@ -1,4 +1,4 @@
-.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking agent eval-agent
+.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction eval-ranking agent eval-agent eval-injection
 
 help:  ## List targets
 	@echo "env               create .env from .env.example with random secrets (never overwrites)"
@@ -15,6 +15,7 @@ help:  ## List targets
 	@echo "eval-ranking      nDCG@10 of the rankers on hand-graded postings (gateway needed)"
 	@echo "agent             run the agent on the default CV (ARGS=\"--email me@example.test\")"
 	@echo "eval-agent        three live agent runs: cost per run, caps, approval (gateway + Mailpit)"
+	@echo "eval-injection    48 prompt-injection attacks: success rate naive vs spotlight vs full"
 
 env:
 	uv run python scripts/init_env.py
@@ -61,3 +62,6 @@ agent:
 
 eval-agent: infra
 	uv run python -m scripts.eval_agent
+
+eval-injection:
+	uv run python -m scripts.eval_injection

@@ -387,7 +387,8 @@ def test_audit_records_failures():
 def _files(tmp_path):
     sample = tmp_path / "sample.jsonl"
     labels = tmp_path / "labels.jsonl"
-    items = [_item("greenhouse:acme:1"), _item("greenhouse:acme:2"), _item("greenhouse:acme:3")]
+    text = _text(comp="€80,000 - €100,000 per year")  # the salary must be in the text (M5)
+    items = [_item(f"greenhouse:acme:{i}", text) for i in (1, 2, 3)]
     sample.write_text("".join(json.dumps(i) + "\n" for i in items), encoding="utf-8")
     rows = [{**LABEL, "posting_id": i["posting_id"]} for i in items[:2]]
     labels.write_text("\n".join(json.dumps(r) for r in rows) + "\n\n", encoding="utf-8")

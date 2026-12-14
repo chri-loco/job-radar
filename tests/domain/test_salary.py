@@ -1,7 +1,7 @@
 import pytest
 
 from app.domain.extraction import Salary
-from app.domain.salary import find_salaries, first_salary, salary_is_grounded
+from app.domain.salary import find_amounts, find_salaries, first_salary, salary_is_grounded
 
 
 @pytest.mark.parametrize(
@@ -52,3 +52,12 @@ def test_salary_grounding():
     assert salary_is_grounded(Salary(min=None, max=200000), text)
     assert not salary_is_grounded(Salary(min=500000, max=900000), text)
     assert not salary_is_grounded(Salary(min=150000, max=250000), "no figures at all")
+
+
+def test_single_amounts_count_for_grounding():
+    text = "The salary for this position is $11,000 monthly. Bonus up to €5k."
+    assert find_amounts(text) == [11000.0, 5000.0]
+    assert salary_is_grounded(Salary(min=11000, max=11000, currency="USD", period="month"), text)
+    assert not salary_is_grounded(Salary(min=11000, max=33000), text)
+    assert find_amounts("$150,000 - $200,000 per year") == [150000.0, 200000.0, 150000.0, 200000.0]
+    assert find_amounts("5 years, 3 offices") == []
