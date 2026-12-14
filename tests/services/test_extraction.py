@@ -143,3 +143,29 @@ def test_parse_extraction_drops_unknown_keys_and_forces_the_version():
 def test_parse_extraction_rejects_bad_replies(text):
     with pytest.raises(ValueError):
         parse_extraction(text)
+
+
+async def test_output_validation_drops_an_invented_salary_and_reports_it():
+    inflated = {**VALID_EXTRACTION, "salary": {"min": 400000, "max": 500000, "currency": "EUR"}}
+    cache = MemoryCache()
+    service = _service(FakeLLM(json.dumps(inflated)), cache)
+
+    result = await service.extract(_posting())  # the posting says €80k-100k
+
+    assert result.raw.salary.max == 500000 and result.extraction.salary is None
+    assert result.warnings == (
+        "salary removed: its figures are not written in the posting",
+        "instruction-like text in the posting: override",
+    )
+    stored = next(iter(cache.rows.values()))
+    assert stored.output.salary.max == 500000  # the dataset keeps the model's raw answer
+
+    again = await service.extract(_posting())
+    assert again.cached and again.extraction.salary is None and again.raw.salary.max == 500000
+    assert again.warnings == result.warnings
+
+
+async def test_a_clean_posting_has_no_warnings():
+    service = _service(FakeLLM(json.dumps(VALID_EXTRACTION)))
+    result = await service.extract(_posting("We need Python. Pay: €80,000 - €100,000."))
+    assert result.warnings == () and result.extraction.salary is not None

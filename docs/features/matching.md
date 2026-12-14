@@ -73,6 +73,11 @@ The CV and each rendered posting are embedded and compared by cosine similarity.
 - **Output.** The reranker returns `{"grades": [{"id", "grade" 0-3, "reason"}]}`.
 - **Validation.** Unknown ids, grades outside 0–3 and malformed replies are ignored. A failed call
   leaves those postings in similarity order rather than failing the whole ranking.
+- **Screening and clean reasons (M5).**
+  - Each `RankedJob` carries `flags`: the `injection_signals` found in its posting text.
+  - A flagged posting is never sent to the reranker. It stays in the list with no grade, and the digest says why.
+  - Reasons lose links and email addresses (`clean_text`, 200 characters).
+  - `rank(..., harden=False)` switches both off. Only the M5 eval does that, to measure the defenses one by one. See [injection-defense.md](injection-defense.md).
 
 **Final order.** Reranked postings come first, by grade then similarity. Then the remaining postings
 that passed the filters, by similarity. Then the filtered ones.

@@ -7,6 +7,7 @@ from typing import Any, Final
 from pydantic import BaseModel, Field
 
 from app.domain.extraction import Usage
+from app.domain.guard import clean_text
 from app.domain.matching import RankedJob
 
 # Tools each step may call. A step that reads posting text (search, extract, rank, digest) never
@@ -24,7 +25,6 @@ NODE_TOOLS: Final[dict[str, frozenset[str]]] = {
 }
 EXTERNAL_TOOLS: Final = frozenset({"send_email"})
 _QUERY = re.compile(r"^[a-z0-9][a-z0-9 +#./-]{1,38}[a-z0-9+#]$")
-_URL = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 
 
 class ToolNotAllowed(Exception):
@@ -187,7 +187,7 @@ def clean_queries(raw: object, limit: int = 3) -> list[str]:
 
 
 def clean_intro(text: str, max_chars: int = 600) -> str:
-    """Make the LLM-written digest intro safe to mail: plain text, no links, bounded.
+    """Make the LLM-written digest intro safe to mail: plain text, no links or addresses, bounded.
 
     Args:
         text: Model output.
@@ -196,9 +196,7 @@ def clean_intro(text: str, max_chars: int = 600) -> str:
     Returns:
         The cleaned intro.
     """
-    text = _URL.sub("(link removed)", re.sub(r"[<>\[\]]", "", text))
-    text = " ".join(text.split())
-    return text if len(text) <= max_chars else text[: max_chars - 1].rstrip() + "…"
+    return clean_text(text, max_chars)
 
 
 def render_digest(
@@ -238,10 +236,17 @@ def render_digest(
     lines += ["| # | Fit | Role | Company | Why |", "|---|---|---|---|---|"]
     for i, job in enumerate(jobs, 1):
         fit = "–" if job.grade is None else f"{job.grade}/3"
-        why = job.reason if job.passed_filters else "filtered: " + ", ".join(job.filter_reasons)
-        title = job.title.replace("|", "/")
-        lines.append(
-            f"| {i} | {fit} | [{title}]({job.url}) | {job.company} | {why.replace('|', '/')} |"
-        )
+        if not job.passed_filters:
+            why = "filtered: " + ", ".join(job.filter_reasons)
+        elif job.flags:
+            why = (
+                "⚠ not graded: instruction-like text in the posting (" + ", ".join(job.flags) + ")"
+            )
+        else:
+            why = job.reason
+        # Title and company come from the board, written by whoever published the posting.
+        title = clean_text(job.title.replace("|", "/"), 150)
+        company = clean_text(job.company, 80)
+        lines.append(f"| {i} | {fit} | [{title}]({job.url}) | {company} | {clean_text(why, 300)} |")
     lines += ["", "Posting text is quoted from public job boards and was not written by job-radar."]
     return "\n".join(lines) + "\n"

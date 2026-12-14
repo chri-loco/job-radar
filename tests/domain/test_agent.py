@@ -82,7 +82,7 @@ def test_digest_lists_jobs_and_escapes_table_pipes():
 
     assert md.startswith("# job-radar digest — 2026-12-14\n")
     assert "For: AI engineer · run `r1`" in md and "Intro." in md
-    assert "| 1 | 3/3 | [ML / Engineer](https://jobs.test/a) | Acme | good / fit |" in md
+    assert "| 1 | 3/3 | [ML / Engineer](https://jobs.test/a) | Acme | good fit |" in md
     assert (
         "| 2 | – | [ML / Engineer](https://jobs.test/b) | Acme | filtered: country, salary |" in md
     )

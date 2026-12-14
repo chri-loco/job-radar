@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pydantic import ValidationError
 
 from app.domain.extraction import JobExtractionV1, Usage
+from app.domain.guard import clean_text, injection_signals
 from app.domain.matching import CandidateProfile, RankedJob, cosine, filter_reasons
 from app.domain.ports import Embedder, LLMClient, LLMError, LLMReply, Message
 from app.domain.postings import BoardError, JobPosting, NotFoundError
@@ -254,18 +255,27 @@ class MatchingService:
         return grades, self._usage(reply)
 
     async def rank(
-        self, cv_text: str, candidates: list[Candidate], top_k: int = 20, rerank: bool = True
+        self,
+        cv_text: str,
+        candidates: list[Candidate],
+        top_k: int = 20,
+        rerank: bool = True,
+        harden: bool = True,
     ) -> Ranking:
         """Rank candidates for a CV.
 
         Order: postings passing the filters, reranked ones first by grade then similarity, the
-        rest by similarity; postings failing a filter come last, by similarity.
+        rest by similarity; postings failing a filter come last, by similarity. A posting whose
+        text carries instruction-like phrasing is flagged and never sent to the rerank.
 
         Args:
             cv_text: The candidate's CV.
             candidates: Postings with their extractions.
             top_k: How many filtered postings (by similarity) the LLM grades.
             rerank: Whether to call the LLM rerank at all.
+            harden: Apply the M5 output defenses: flagged postings stay out of the rerank and
+                reasons lose links and addresses (off only in the M5 eval, which measures the
+                defenses one by one).
 
         Returns:
             The ranking.
@@ -282,6 +292,7 @@ class MatchingService:
                 similarity=round(cosine(vectors[0], vector), 4),
                 passed_filters=not (reasons := filter_reasons(c.extraction, profile)),
                 filter_reasons=reasons,
+                flags=injection_signals(c.text),
             )
             for c, vector in zip(candidates, vectors[1:], strict=True)
         ]
@@ -289,14 +300,15 @@ class MatchingService:
         passed = sorted((j for j in jobs if j.passed_filters), key=lambda j: -j.similarity)
         failed = sorted((j for j in jobs if not j.passed_filters), key=lambda j: -j.similarity)
         if rerank:
-            pool = passed[:top_k]
+            pool = [j for j in passed if not (harden and j.flags)][:top_k]
             for start in range(0, len(pool), self._batch_size):
                 batch = [by_id[j.posting_id] for j in pool[start : start + self._batch_size]]
                 grades, batch_usage = await self._grade_batch(profile, batch)
                 usage += batch_usage
                 for job in pool[start : start + self._batch_size]:
                     if job.posting_id in grades:
-                        job.grade, job.reason = grades[job.posting_id]
+                        job.grade, reason = grades[job.posting_id]
+                        job.reason = clean_text(reason, 200) if harden else reason
         graded = sorted(
             (j for j in passed if j.grade is not None),
             key=lambda j: (-(j.grade or 0), -j.similarity),

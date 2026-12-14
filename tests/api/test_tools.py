@@ -161,6 +161,8 @@ async def test_extract_job_returns_the_extraction_and_usage():
     assert data["extraction"]["seniority"] == "senior" and data["model"] == "openai/gpt-oss-120b"
     assert data["cached"] is False and data["usage"]["calls"] == 1
     assert second.structured_content["cached"] is True and len(llm.calls) == 1
+    # The salary is written in the posting ("€80k-100k"), so validation keeps it (M5).
+    assert data["extraction"]["salary"]["max"] == 100000 and data["warnings"] == []
 
 
 async def test_extract_job_errors_are_tool_errors():

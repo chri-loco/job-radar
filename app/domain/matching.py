@@ -99,7 +99,9 @@ class RankedJob(BaseModel):
         passed_filters: Whether the posting meets the hard requirements.
         filter_reasons: Why it does not, if so.
         grade: LLM grade 0-3 (None when not reranked).
-        reason: The LLM's short reason.
+        reason: The LLM's short reason (links and addresses removed).
+        flags: Instruction-like text found in the posting (``injection_signals``); a flagged
+            posting is not sent to the LLM rerank.
     """
 
     posting_id: str
@@ -111,6 +113,7 @@ class RankedJob(BaseModel):
     filter_reasons: list[str] = Field(default_factory=list)
     grade: int | None = None
     reason: str = ""
+    flags: list[str] = Field(default_factory=list)
 
 
 # Individual-contributor ladder: a level passes when it is within one step of an accepted level,

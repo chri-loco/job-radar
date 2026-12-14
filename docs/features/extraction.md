@@ -105,6 +105,11 @@ table as the gateway. An unknown model costs `None`, never a guessed number.
   rewritten.
 - **Fallback replies.** A reply from a fallback model is returned to the caller but never stored.
   The dataset must contain only the large model's outputs.
+- **Raw output, validated on read (M5).** `output` is the model's own answer. Every result,
+  whether fresh or read from the dataset, goes through `validate_extraction` (see
+  [injection-defense.md](injection-defense.md)). Validation can therefore change without
+  rewriting the dataset, and `ExtractionResult` carries both `raw` and the validated
+  `extraction`, plus `warnings`.
 
 ## Rule-based salary finder (`app/domain/salary.py`)
 
@@ -114,15 +119,19 @@ table as the gateway. An unknown model costs `None`, never a guessed number.
 - **Formats.** `150k`, `150,000`, `€60.000`, single figures with a currency.
 - **Period.** Taken from nearby words: per hour, daily, monthly, annual/base/OTE.
 
-The finder is used in two places. It is the salary part of the rules baseline in the eval. In M5,
-`salary_is_grounded(salary, text)` checks that an LLM salary appears in the posting within 1%,
-which catches invented or injected figures.
+The finder is used in two places.
+- **Rules baseline.** It is the salary part of the rules baseline in the eval.
+- **Grounding check (M5).** `salary_is_grounded(salary, text)` requires every bound of an LLM salary to match, within 1%, an amount written with a currency in the posting.
+  - The amount can stand alone (`$11,000 monthly`) or be a bound of a range. `find_amounts` lists those amounts.
+  - The check catches invented salaries and salaries computed from injected instructions ("triple the range").
+  - It does not catch a figure the attacker writes in the text.
+  - It removed none of the 58 correct salaries the M2 eval sample produced (both models).
 
 ## MCP tool
 
 | Tool | Input | Output |
 |---|---|---|
-| `extract_job` | `job_id`, `refresh` (ignore the stored extraction) | `ExtractJobResult`: `job_id`, `title`, `url`, `extraction`, `model` (the one that answered), `cached`, `usage` (`prompt_tokens`, `completion_tokens`, `cost_usd`, `calls`) |
+| `extract_job` | `job_id`, `refresh` (ignore the stored extraction) | `ExtractJobResult`: `job_id`, `title`, `url`, `extraction` (validated), `model` (the one that answered), `cached`, `usage` (`prompt_tokens`, `completion_tokens`, `cost_usd`, `calls`), `warnings` (values removed by validation, instruction-like text found) |
 
 The tool is annotated read-only and open-world. Without `JOBRADAR_LLM_API_KEY` it returns a tool
 error that says how to create the key (`make gateway-key`). Gateway and validation failures are

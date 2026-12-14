@@ -140,11 +140,31 @@ def first_salary(*texts: str) -> Salary | None:
     return None
 
 
+_SINGLE = re.compile(_amount("a"), re.IGNORECASE)
+
+
+def find_amounts(text: str) -> list[float]:
+    """Every money amount written with a currency, alone or inside a range.
+
+    Args:
+        text: Posting text.
+
+    Returns:
+        The amounts (``k`` applied), in reading order; range bounds included.
+    """
+    amounts = [b for s in find_salaries(text) for b in (s.min, s.max) if b is not None]
+    for m in _SINGLE.finditer(text):
+        if m["acur1"] or m["acur2"]:
+            amounts.append(_number(m["anum"], bool(m["ak"])))
+    return amounts
+
+
 def salary_is_grounded(salary: Salary, text: str, tolerance: float = 0.01) -> bool:
     """Whether every figure of an extracted salary appears in the source text.
 
-    Guards against an LLM inventing or being talked into a salary: the bounds must match a range
-    the rule-based finder sees in the text (within ``tolerance``, relative).
+    Guards against an LLM inventing or being talked into a salary: each bound must match an
+    amount written with a currency in the text (within ``tolerance``, relative), either alone
+    (``$11,000 monthly``) or as a bound of a range.
 
     Args:
         salary: Extracted salary.
@@ -152,21 +172,23 @@ def salary_is_grounded(salary: Salary, text: str, tolerance: float = 0.01) -> bo
         tolerance: Relative difference allowed between figures.
 
     Returns:
-        True if both bounds (when present) match one range in the text.
+        True if both bounds (when present) match amounts in the text.
     """
 
-    def close(a: float | None, b: float | None) -> bool:
-        """Compare two optional figures within the tolerance.
+    def close(a: float, b: float) -> bool:
+        """Compare two figures within the tolerance.
 
         Args:
             a: Extracted figure.
             b: Figure found in the text.
 
         Returns:
-            True when ``a`` is missing or close to ``b``.
+            True when they are close.
         """
-        return a is None or (b is not None and abs(a - b) <= tolerance * max(a, b, 1.0))
+        return abs(a - b) <= tolerance * max(a, b, 1.0)
 
-    if salary.min is None and salary.max is None:
-        return True
-    return any(close(salary.min, s.min) and close(salary.max, s.max) for s in find_salaries(text))
+    amounts = find_amounts(text)
+    return all(
+        bound is None or any(close(bound, amount) for amount in amounts)
+        for bound in (salary.min, salary.max)
+    )

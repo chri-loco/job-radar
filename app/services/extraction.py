@@ -10,6 +10,7 @@ from datetime import datetime
 from pydantic import ValidationError
 
 from app.domain.extraction import SCHEMA_VERSION, DatasetRow, JobExtractionV1, Usage
+from app.domain.guard import injection_signals, validate_extraction
 from app.domain.ports import ExtractionCache, LLMClient, LLMReply, Message
 from app.domain.postings import Board, JobPosting
 from app.domain.pricing import cost_usd
@@ -69,14 +70,36 @@ class ExtractionResult:
     """An extraction and how it was obtained.
 
     Attributes:
-        extraction: The validated extraction.
-        row: The dataset row (stored or retrieved).
+        extraction: The extraction after output validation (``validate_extraction``).
+        row: The dataset row (stored or retrieved); its output is the model's raw extraction,
+            so the dataset records what the teacher said and validation can evolve.
         cached: True if it came from the dataset without an LLM call.
+        raw: The model's extraction before validation (the M5 eval compares the two).
+        warnings: What validation removed, and instruction-like text found in the posting.
     """
 
     extraction: JobExtractionV1
     row: DatasetRow
     cached: bool
+    raw: JobExtractionV1 | None = None
+    warnings: tuple[str, ...] = ()
+
+
+def checked(raw: JobExtractionV1, text: str) -> tuple[JobExtractionV1, tuple[str, ...]]:
+    """Validate an extraction against its text and collect the warnings.
+
+    Args:
+        raw: Model output.
+        text: The posting text it was made from.
+
+    Returns:
+        The validated extraction and the warnings.
+    """
+    extraction, warnings = validate_extraction(raw, text)
+    signals = injection_signals(text)
+    if signals:
+        warnings.append("instruction-like text in the posting: " + ", ".join(signals))
+    return extraction, tuple(warnings)
 
 
 def render_posting(posting: JobPosting, max_chars: int) -> str:
@@ -241,7 +264,7 @@ class ExtractionService:
         reply = await self._call(messages)
         usage = self._usage(reply)
         try:
-            extraction = parse_extraction(reply.text)
+            raw = parse_extraction(reply.text)
         except ValueError as first_error:
             messages += [
                 Message(role="assistant", content=reply.text),
@@ -254,9 +277,10 @@ class ExtractionService:
             reply = await self._call(messages)
             usage += self._usage(reply)
             try:
-                extraction = parse_extraction(reply.text)
+                raw = parse_extraction(reply.text)
             except ValueError as exc:
                 raise ExtractionError(f"invalid extraction for {posting_id}: {exc}") from exc
+        extraction, warnings = checked(raw, text)
         row = DatasetRow(
             posting_id=posting_id,
             board=board,
@@ -264,7 +288,7 @@ class ExtractionService:
             url=url,
             input_text=text,
             input_sha256=sha,
-            output=extraction,
+            output=raw,  # the model's own answer; validation is re-applied on every read
             prompt_version=PROMPT_VERSION,
             model=reply.model,
             usage=usage,
@@ -272,7 +296,7 @@ class ExtractionService:
         )
         if reply.model == self.model:  # a gateway fallback model never enters the dataset
             self._cache.append(row)
-        return ExtractionResult(extraction, row, cached=False)
+        return ExtractionResult(extraction, row, cached=False, raw=raw, warnings=warnings)
 
     def stored(self, posting_id: str, text: str) -> ExtractionResult | None:
         """The stored extraction of this exact input by this model and prompt, if any.
@@ -286,7 +310,10 @@ class ExtractionService:
         """
         sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
         row = self._cache.get(posting_id, sha, self.model, PROMPT_VERSION)
-        return None if row is None else ExtractionResult(row.output, row, cached=True)
+        if row is None:
+            return None
+        extraction, warnings = checked(row.output, text)
+        return ExtractionResult(extraction, row, cached=True, raw=row.output, warnings=warnings)
 
     async def _call(self, messages: list[Message]) -> LLMReply:
         """One extraction call in JSON mode.
