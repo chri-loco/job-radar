@@ -1,10 +1,13 @@
 """Composition root: builds the MCP server and the HTTP app, and wires every component."""
 
+import secrets
 import time
+from datetime import UTC, datetime
 from importlib.metadata import version
 
 import httpx
 from mcp.server.mcpserver import MCPServer
+from openai import AsyncOpenAI
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -17,6 +20,9 @@ from app.infra.boards.ashby import AshbyBoard
 from app.infra.boards.greenhouse import GreenhouseBoard
 from app.infra.boards.lever import LeverBoard
 from app.infra.catalog import load_catalog
+from app.infra.dataset import JsonlDataset
+from app.infra.llm import GatewayLLM
+from app.services.extraction import ExtractionService
 from app.services.search import JobSearchService
 
 APP_NAME = "job-radar"
@@ -70,12 +76,79 @@ def create_search(settings: Settings) -> JobSearchService:
     )
 
 
-def create_server(settings: Settings, search: JobSearchService | None = None) -> MCPServer:
+def utc_now() -> datetime:
+    """Current time in UTC, injected into services as their clock.
+
+    Returns:
+        A timezone-aware datetime.
+    """
+    return datetime.now(UTC)
+
+
+def new_nonce() -> str:
+    """Random token for data-block markers (unguessable by posting authors).
+
+    Returns:
+        16 hex characters.
+    """
+    return secrets.token_hex(8)
+
+
+def create_llm(settings: Settings) -> GatewayLLM | None:
+    """Build the LLM client on llm-gateway, if a virtual key is configured.
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        The client, or None without ``JOBRADAR_LLM_API_KEY`` (LLM features then report how to
+        configure it).
+    """
+    if settings.llm_api_key is None or not settings.llm_api_key.get_secret_value():
+        return None
+    client = AsyncOpenAI(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key.get_secret_value(),
+        timeout=settings.llm_timeout_s,
+        max_retries=0,
+    )
+    return GatewayLLM(client, settings.llm_reasoning_effort)
+
+
+def create_extraction(settings: Settings) -> ExtractionService | None:
+    """Build the extraction service (LLM via gateway, JSONL dataset as cache).
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        The service, or None when no LLM is configured.
+    """
+    llm = create_llm(settings)
+    if llm is None:
+        return None
+    return ExtractionService(
+        llm,
+        JsonlDataset(settings.dataset_path),
+        settings.extraction_model,
+        clock=utc_now,
+        nonce=new_nonce,
+        max_chars=settings.extraction_max_chars,
+    )
+
+
+def create_server(
+    settings: Settings,
+    search: JobSearchService | None = None,
+    extraction: ExtractionService | None = None,
+) -> MCPServer:
     """Build the MCP server with every tool registered.
 
     Args:
         settings: Application settings.
         search: Job search service; built from the settings when omitted (tests inject fakes).
+        extraction: Extraction service; built from the settings when omitted (None without an
+            LLM key: ``extract_job`` then explains how to configure it).
 
     Returns:
         The server, ready for any transport (stdio or streamable HTTP).
@@ -83,7 +156,13 @@ def create_server(settings: Settings, search: JobSearchService | None = None) ->
     server: MCPServer = MCPServer(
         name=APP_NAME, version=APP_VERSION, instructions=INSTRUCTIONS, log_level="WARNING"
     )
-    register_tools(server, APP_NAME, APP_VERSION, search or create_search(settings))
+    register_tools(
+        server,
+        APP_NAME,
+        APP_VERSION,
+        search or create_search(settings),
+        extraction or create_extraction(settings),
+    )
     # Called, not used as a decorator: the SDK's decorator is untyped (mypy strict).
     server.custom_route("/health", methods=["GET"], include_in_schema=False)(health)
     return server

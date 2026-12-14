@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from mcp.client import Client
 from mcp.server.mcpserver import MCPServer
 
@@ -30,7 +32,14 @@ async def test_every_tool_is_listed_as_read_only():
     async with Client(_server()) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
 
-    assert set(tools) == {"server_info", "search_companies", "list_jobs", "search_jobs", "get_job"}
+    assert set(tools) == {
+        "server_info",
+        "search_companies",
+        "list_jobs",
+        "search_jobs",
+        "get_job",
+        "extract_job",
+    }
     assert all(t.annotations.read_only_hint for t in tools.values())
 
 
@@ -114,3 +123,58 @@ def test_job_summary_keeps_only_summary_fields():
     summary = JobSummary.of(posting("1", ACME, description="secret text"))
 
     assert "description" not in summary.model_dump()
+
+
+def _extraction_server(llm, gh=None):
+    from app.services.extraction import ExtractionService
+    from tests.fakes import MemoryCache
+
+    gh = gh or FakeBoard(details={"7": posting("7", ACME, description="Senior ML role, €80k-100k")})
+    boards = {"greenhouse": gh, "ashby": FakeBoard("ashby"), "lever": FakeBoard("lever")}
+    search = JobSearchService([ACME, BETA], boards, Clock())
+    extraction = ExtractionService(
+        llm,
+        MemoryCache(),
+        "openai/gpt-oss-120b",
+        clock=lambda: datetime(2026, 1, 1),
+        nonce=lambda: "abcdef01",
+    )
+    server = MCPServer(name="t")
+    register_tools(server, "job-radar", "9.9.9", search, extraction)
+    return server
+
+
+async def test_extract_job_returns_the_extraction_and_usage():
+    import json
+
+    from tests.fakes import VALID_EXTRACTION, FakeLLM
+
+    llm = FakeLLM(json.dumps(VALID_EXTRACTION))
+    server = _extraction_server(llm)
+
+    async with Client(server) as client:
+        first = await client.call_tool("extract_job", {"job_id": "greenhouse:acme:7"})
+        second = await client.call_tool("extract_job", {"job_id": "greenhouse:acme:7"})
+
+    data = first.structured_content
+    assert data["extraction"]["seniority"] == "senior" and data["model"] == "openai/gpt-oss-120b"
+    assert data["cached"] is False and data["usage"]["calls"] == 1
+    assert second.structured_content["cached"] is True and len(llm.calls) == 1
+
+
+async def test_extract_job_errors_are_tool_errors():
+    from app.domain.ports import LLMError
+    from tests.fakes import FakeLLM
+
+    async with Client(_extraction_server(FakeLLM(LLMError("gateway down")))) as client:
+        down = await client.call_tool("extract_job", {"job_id": "greenhouse:acme:7"})
+        missing = await client.call_tool("extract_job", {"job_id": "greenhouse:acme:404"})
+
+    assert down.is_error and "gateway down" in down.content[0].text
+    assert missing.is_error and "not found" in missing.content[0].text
+
+
+async def test_extract_job_without_llm_explains_how_to_configure_it():
+    result = await _call(_server(), "extract_job", {"job_id": "greenhouse:acme:1"})
+
+    assert result.is_error and "make gateway-key" in result.content[0].text

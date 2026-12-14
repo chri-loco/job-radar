@@ -77,3 +77,67 @@ class Clock:
 
     def __call__(self):
         return self.now
+
+
+class FakeLLM:
+    """Scripted LLM: returns replies in order; a reply may be an exception to raise."""
+
+    def __init__(self, *replies, model="openai/gpt-oss-120b"):
+        self.replies = list(replies)
+        self.model = model
+        self.calls = []
+
+    async def complete(
+        self, messages, *, model, feature, max_tokens, json_mode=False, prompt_version=""
+    ):
+        from app.domain.ports import LLMReply
+
+        self.calls.append(
+            {
+                "messages": messages,
+                "model": model,
+                "feature": feature,
+                "max_tokens": max_tokens,
+                "json_mode": json_mode,
+                "prompt_version": prompt_version,
+            }
+        )
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        if isinstance(reply, LLMReply):
+            return reply
+        return LLMReply(
+            text=reply, model=self.model, prompt_tokens=100, completion_tokens=50, cache="miss"
+        )
+
+
+class MemoryCache:
+    def __init__(self):
+        self.rows = {}
+
+    def get(self, posting_id, input_sha256, model, prompt_version):
+        return self.rows.get((posting_id, input_sha256, model, prompt_version))
+
+    def append(self, row):
+        key = (row.posting_id, row.input_sha256, row.model, row.prompt_version)
+        if key in self.rows:
+            return False
+        self.rows[key] = row
+        return True
+
+
+VALID_EXTRACTION = {
+    "role_title": "ML Engineer",
+    "role_family": "ai_ml_engineering",
+    "seniority": "senior",
+    "locations": ["Berlin"],
+    "countries": ["de"],
+    "remote": "hybrid",
+    "salary": {"min": 80000, "max": 100000, "currency": "eur", "period": "year"},
+    "years_experience_min": 5,
+    "must_have_skills": ["Python", "PyTorch"],
+    "nice_to_have_skills": ["Rust"],
+    "languages": ["English"],
+    "visa_sponsorship": "unknown",
+}

@@ -1,7 +1,8 @@
-.PHONY: help env infra dev stop test test-integration lint format
+.PHONY: help env gateway-key infra dev stop test test-integration lint format dataset eval-extraction
 
 help:  ## List targets
 	@echo "env               create .env from .env.example with random secrets (never overwrites)"
+	@echo "gateway-key       create the job-radar key on llm-gateway (:8000) and store it in .env"
 	@echo "infra             start local services (Mailpit) and wait until healthy"
 	@echo "dev               MCP server on http://localhost:8100/mcp (streamable HTTP)"
 	@echo "stop              stop local services"
@@ -9,9 +10,14 @@ help:  ## List targets
 	@echo "test-integration  tests against real services (job boards, gateway)"
 	@echo "lint              ruff check + format check + mypy"
 	@echo "format            auto-format with ruff"
+	@echo "dataset           extract a sample of live postings into data/datasets (gateway needed)"
+	@echo "eval-extraction   field accuracy on the hand-labeled sample (gateway needed)"
 
 env:
 	uv run python scripts/init_env.py
+
+gateway-key: env
+	uv run python -m scripts.create_gateway_key
 
 infra: env
 	docker compose up -d --wait
@@ -37,3 +43,9 @@ test: lint env
 
 test-integration: infra
 	uv run pytest -m integration
+
+dataset:
+	uv run python -m scripts.build_dataset
+
+eval-extraction:
+	uv run python -m scripts.eval_extraction

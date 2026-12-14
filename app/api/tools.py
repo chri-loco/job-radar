@@ -8,8 +8,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
+from app.domain.extraction import JobExtractionV1, Usage
+from app.domain.ports import LLMError
 from app.domain.postings import BoardError, Company, JobPosting, NotFoundError, Workplace
 from app.domain.text import truncate
+from app.services.extraction import ExtractionError, ExtractionService
 from app.services.search import JobSearchService
 
 READ_ONLY = ToolAnnotations(
@@ -147,7 +150,41 @@ class JobDetail(JobSummary):
     untrusted_content: str = UNTRUSTED_NOTICE
 
 
-def register_tools(server: MCPServer, name: str, version: str, search: JobSearchService) -> None:
+class ExtractJobResult(BaseModel):
+    """Result of ``extract_job``.
+
+    Attributes:
+        job_id: Global posting id.
+        title: Job title as published.
+        url: Public posting page.
+        extraction: Structured facts (schema ``job_extraction.v1``).
+        model: Model that produced them.
+        cached: True when an identical earlier extraction was reused (no LLM call).
+        usage: Tokens and list-price cost of producing it.
+    """
+
+    job_id: str
+    title: str
+    url: str
+    extraction: JobExtractionV1
+    model: str
+    cached: bool
+    usage: Usage
+
+
+NO_LLM = (
+    "LLM not configured: start llm-gateway and run `make gateway-key` in job-radar "
+    "(it stores JOBRADAR_LLM_API_KEY in .env), then restart the server"
+)
+
+
+def register_tools(
+    server: MCPServer,
+    name: str,
+    version: str,
+    search: JobSearchService,
+    extraction: ExtractionService | None = None,
+) -> None:
     """Register every job-radar tool on ``server``.
 
     Args:
@@ -155,6 +192,7 @@ def register_tools(server: MCPServer, name: str, version: str, search: JobSearch
         name: Server name reported by ``server_info``.
         version: Package version reported by ``server_info``.
         search: Job search use cases.
+        extraction: Extraction use case; None when no LLM is configured.
     """
 
     @server.tool(annotations=READ_ONLY)
@@ -289,4 +327,40 @@ def register_tools(server: MCPServer, name: str, version: str, search: JobSearch
             employment_type=posting.employment_type,
             description=description,
             description_truncated=cut,
+        )
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+    async def extract_job(
+        job_id: Annotated[str, Field(description="Posting id from list_jobs or search_jobs")],
+        refresh: Annotated[bool, Field(description="Ignore a stored extraction")] = False,
+    ) -> ExtractJobResult:
+        """Extract role, level, location, remote policy, salary and requirements from a posting.
+
+        Uses an LLM through llm-gateway; identical postings are served from the stored dataset.
+
+        Args:
+            job_id: Global posting id.
+            refresh: Re-extract even if a stored extraction of the same text exists.
+
+        Returns:
+            The structured extraction (schema ``job_extraction.v1``).
+
+        Raises:
+            ToolError: If no LLM is configured, the posting cannot be read, or extraction fails.
+        """
+        if extraction is None:
+            raise ToolError(NO_LLM)
+        try:
+            posting = await search.get_job(job_id)
+            result = await extraction.extract(posting, use_cache=not refresh)
+        except (NotFoundError, BoardError, LLMError, ExtractionError) as exc:
+            raise ToolError(str(exc)) from exc
+        return ExtractJobResult(
+            job_id=posting.id,
+            title=posting.title,
+            url=posting.url,
+            extraction=result.extraction,
+            model=result.row.model,
+            cached=result.cached,
+            usage=result.row.usage,
         )

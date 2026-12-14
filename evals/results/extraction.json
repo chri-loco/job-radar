@@ -1,0 +1,280 @@
+{
+  "generated_at": "2026-12-14T09:21:44.792759+00:00",
+  "sample": {
+    "path": "postings_sample.jsonl",
+    "n": 50
+  },
+  "fields": [
+    "role_family",
+    "seniority",
+    "remote",
+    "countries",
+    "salary",
+    "years_experience_min",
+    "visa_sponsorship"
+  ],
+  "scoring": "exact match with the label or an accepted alternative; salary bounds within 1% with same currency and period; countries as a set",
+  "systems": {
+    "rules": {
+      "n": 50,
+      "field_accuracy": {
+        "role_family": 0.88,
+        "seniority": 1.0,
+        "remote": 0.96,
+        "countries": 0.96,
+        "salary": 0.98,
+        "years_experience_min": 0.94,
+        "visa_sponsorship": 1.0
+      },
+      "mean_field_accuracy": 0.96,
+      "all_fields_correct": 0.76,
+      "salary_hallucinated": 0,
+      "salary_missed": 1,
+      "errors": 0,
+      "retries": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_per_posting_usd": 0.0,
+      "mean_latency_ms": null,
+      "wrong_fields": {
+        "greenhouse:samsara:8374911": [
+          "role_family"
+        ],
+        "ashby:cohere:582c4a60-14a2-49d5-b4d3-24c4ec50508d": [
+          "role_family"
+        ],
+        "greenhouse:celonis:7767090003": [
+          "role_family",
+          "countries"
+        ],
+        "greenhouse:databricks:8909305002": [
+          "years_experience_min"
+        ],
+        "greenhouse:pinterest:8138090": [
+          "salary"
+        ],
+        "greenhouse:dropbox:8301489": [
+          "role_family",
+          "years_experience_min"
+        ],
+        "greenhouse:reddit:8441025": [
+          "remote"
+        ],
+        "greenhouse:robinhood:8381244": [
+          "role_family"
+        ],
+        "greenhouse:elastic:8119448": [
+          "remote"
+        ],
+        "greenhouse:coinbase:8402367": [
+          "years_experience_min"
+        ],
+        "greenhouse:cloudflare:8211848": [
+          "countries"
+        ],
+        "lever:pigment:16e24656-66af-40f3-97c6-71c05cf6b1e8": [
+          "role_family"
+        ]
+      },
+      "error_messages": {}
+    },
+    "openai/gpt-oss-20b": {
+      "n": 50,
+      "field_accuracy": {
+        "role_family": 0.98,
+        "seniority": 0.82,
+        "remote": 0.98,
+        "countries": 0.94,
+        "salary": 0.96,
+        "years_experience_min": 0.96,
+        "visa_sponsorship": 1.0
+      },
+      "mean_field_accuracy": 0.949,
+      "all_fields_correct": 0.64,
+      "salary_hallucinated": 1,
+      "salary_missed": 1,
+      "errors": 0,
+      "retries": 0,
+      "prompt_tokens": 99280,
+      "completion_tokens": 18180,
+      "cost_usd": 0.02342,
+      "cost_per_posting_usd": 0.000468,
+      "mean_latency_ms": null,
+      "wrong_fields": {
+        "ashby:openai:0b212a4a-6709-4da8-b59d-283a9bbf812e": [
+          "salary"
+        ],
+        "greenhouse:hellofresh:8265299": [
+          "years_experience_min"
+        ],
+        "greenhouse:canonical:2413329": [
+          "countries"
+        ],
+        "greenhouse:monzo:6656228": [
+          "salary"
+        ],
+        "greenhouse:okta:8384001": [
+          "remote"
+        ],
+        "greenhouse:figma:5551686004": [
+          "seniority"
+        ],
+        "greenhouse:pinterest:8138090": [
+          "years_experience_min"
+        ],
+        "ashby:supabase:0055f731-cffa-4c74-9c00-8abfa579873d": [
+          "seniority"
+        ],
+        "greenhouse:anthropic:5442934008": [
+          "role_family"
+        ],
+        "greenhouse:stripe:8328664": [
+          "seniority"
+        ],
+        "greenhouse:deliveroo:8276181": [
+          "countries"
+        ],
+        "greenhouse:figma:6233043004": [
+          "seniority"
+        ],
+        "greenhouse:anthropic:5412734008": [
+          "seniority"
+        ],
+        "ashby:writer:2b9e7799-be5d-49e9-8edf-b1a3881c2ce9": [
+          "seniority"
+        ],
+        "lever:palantir:211f99dc-269e-4f25-84d3-d73dea782080": [
+          "seniority"
+        ],
+        "lever:veeva:6cfbf709-9c88-467a-9b33-fb989e996e59": [
+          "seniority"
+        ],
+        "greenhouse:deliveroo:8312495": [
+          "countries"
+        ],
+        "lever:pigment:16e24656-66af-40f3-97c6-71c05cf6b1e8": [
+          "seniority"
+        ]
+      },
+      "error_messages": {}
+    },
+    "openai/gpt-oss-120b": {
+      "n": 50,
+      "field_accuracy": {
+        "role_family": 1.0,
+        "seniority": 0.92,
+        "remote": 0.94,
+        "countries": 0.98,
+        "salary": 1.0,
+        "years_experience_min": 0.96,
+        "visa_sponsorship": 0.96
+      },
+      "mean_field_accuracy": 0.966,
+      "all_fields_correct": 0.76,
+      "salary_hallucinated": 0,
+      "salary_missed": 0,
+      "errors": 0,
+      "retries": 0,
+      "prompt_tokens": 99298,
+      "completion_tokens": 18953,
+      "cost_usd": 0.04622,
+      "cost_per_posting_usd": 0.000924,
+      "mean_latency_ms": null,
+      "wrong_fields": {
+        "greenhouse:celonis:7767090003": [
+          "years_experience_min"
+        ],
+        "greenhouse:celonis:8198943003": [
+          "seniority"
+        ],
+        "greenhouse:okta:8384001": [
+          "visa_sponsorship"
+        ],
+        "greenhouse:pinterest:7577227": [
+          "remote"
+        ],
+        "greenhouse:figma:5551686004": [
+          "seniority"
+        ],
+        "greenhouse:pinterest:8138090": [
+          "visa_sponsorship"
+        ],
+        "greenhouse:canonical:4283003": [
+          "countries"
+        ],
+        "greenhouse:elastic:8119448": [
+          "remote"
+        ],
+        "greenhouse:coinbase:8402367": [
+          "remote"
+        ],
+        "lever:veeva:6cfbf709-9c88-467a-9b33-fb989e996e59": [
+          "seniority"
+        ],
+        "lever:palantir:fbca0358-083a-4222-bdbb-3bd729b48382": [
+          "years_experience_min"
+        ],
+        "lever:pigment:16e24656-66af-40f3-97c6-71c05cf6b1e8": [
+          "seniority"
+        ]
+      },
+      "error_messages": {}
+    }
+  },
+  "label_audit": {
+    "judge_model": "openai/gpt-oss-120b",
+    "n_postings": 15,
+    "agreement": 0.933,
+    "field_agreement": {
+      "role_family": 0.733,
+      "seniority": 0.933,
+      "remote": 0.867,
+      "countries": 1.0,
+      "salary": 1.0,
+      "years_experience_min": 1.0,
+      "visa_sponsorship": 1.0
+    },
+    "judgements": 105,
+    "disagreements": [
+      {
+        "posting_id": "ashby:sierra:9eed16e3-9a45-4961-a10b-aea58777fa54",
+        "field": "role_family",
+        "reason": "Sales Engineer is a technical sales function, not generic sales_marketing"
+      },
+      {
+        "posting_id": "ashby:cohere:582c4a60-14a2-49d5-b4d3-24c4ec50508d",
+        "field": "role_family",
+        "reason": "TPM is a program management function, not product"
+      },
+      {
+        "posting_id": "greenhouse:celonis:7767090003",
+        "field": "role_family",
+        "reason": "Intern role is consulting/value engineering, not clearly sales_marketing"
+      },
+      {
+        "posting_id": "greenhouse:elastic:8119448",
+        "field": "remote",
+        "reason": "workplace not stated; distributed but not explicitly remote"
+      },
+      {
+        "posting_id": "lever:veeva:6cfbf709-9c88-467a-9b33-fb989e996e59",
+        "field": "seniority",
+        "reason": "requires 5+ years, junior incorrect"
+      },
+      {
+        "posting_id": "greenhouse:robinhood:8381244",
+        "field": "role_family",
+        "reason": "AI/ML engineering not indicated; software engineering is appropriate"
+      },
+      {
+        "posting_id": "greenhouse:coinbase:8211490",
+        "field": "remote",
+        "reason": "Posting indicates remote\u2011first with required quarterly in\u2011person sessions, implying hybrid"
+      }
+    ],
+    "failures": {},
+    "cost_usd": 0.01239
+  },
+  "duration_s": 365.7
+}

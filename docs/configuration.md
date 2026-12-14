@@ -25,6 +25,21 @@ only appends variables added since, never changing a value. Secrets are written 
 | `JOBRADAR_BOARD_MAX_CONCURRENCY` | `4` | Boards read at the same time by `search_jobs` (1–32) |
 | `JOBRADAR_USER_AGENT` | `job-radar/0.1 (+https://github.com/chri-loco/job-radar)` | `User-Agent` sent to the boards |
 
+## LLM (llm-gateway) and extraction
+
+Every LLM call goes through llm-gateway with the `job-radar` tenant key; job-radar never holds a
+provider key. Details: [features/extraction.md](features/extraction.md).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `JOBRADAR_LLM_BASE_URL` | `http://127.0.0.1:8000/v1` | llm-gateway OpenAI-compatible endpoint |
+| `JOBRADAR_LLM_API_KEY` | — | Tenant virtual key (`llmgw_...`), written by `make gateway-key`, never printed; without it LLM features are off |
+| `JOBRADAR_LLM_TIMEOUT_S` | `120` | Timeout of one LLM call |
+| `JOBRADAR_LLM_REASONING_EFFORT` | `low` | `reasoning_effort` for gpt-oss (`low`, `medium`, `high`) |
+| `JOBRADAR_EXTRACTION_MODEL` | `openai/gpt-oss-120b` | Model whose extractions are stored in the dataset |
+| `JOBRADAR_EXTRACTION_MAX_CHARS` | `8000` | Description characters given to the extractor |
+| `JOBRADAR_DATA_DIR` | `data` | Datasets (`datasets/extractions.v1.jsonl`) and eval caches (`evals/`); relative to the repository root, on D: |
+
 ## Local services (`docker-compose.yml`)
 
 | Variable | Default | Meaning |
